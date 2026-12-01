@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  # A new push cancels the run still going on the same ref, a pull request's older head; every
+  # commit of main keeps its run.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ui:
+    name: Interface tests and type check
+    # The half of `make test` that runs on Linux: what `make test-ui` runs in the frontend
+    # container. The Rust workspace and everything that touches macOS stay on the Mac.
+    # A self-hosted runner when the CI_RUNNER variable names one; GitHub's otherwise. A pull
+    # request from a fork always gets GitHub's: on a public repository, anyone can open one, and
+    # its code would otherwise run on the owner's machine.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # The version of Dockerfile.dev (node:22-alpine).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - run: npm ci
+
+      - name: Tests (vitest)
+        run: npm test
+
+      - name: Type check (svelte-check)
+        run: npm run check

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmação da empresa, amostra</title>
+<style>
+@font-face {
+	font-family: 'Newsreader Variable';
+	font-style: normal;
+	font-weight: 200 800;
+	src: url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2') format('woff2-variations');
+}
+:root {
+	--void: #171614; --sheet: #2a2825; --raise: #312f2b; --ink: #d4cdbe; --strong: #ede7db;
+	--soft: #a39b8d; --faint: #7d7669; --call: #d98b5f; --gold: #d9b45f;
+	--line-2: rgb(255 255 255 / 0.11);
+	--serif: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+	--ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+	--mono: 'JetBrains Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px 48px; background: var(--void); color: var(--ink); font-family: var(--ui); }
+.intro { max-width: 1560px; margin: 0 auto 24px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.intro strong { color: var(--strong); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start; }
+.state { width: min(460px, 100%); }
+.state > p, .over > p { margin: 0 0 10px; font-size: 13px; color: var(--faint); }
+
+.ask {
+	padding: 24px 28px 20px; background: var(--raise); color: var(--ink);
+	border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 28px 90px rgb(0 0 0 / 0.5);
+}
+.ask .top { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 13px; color: var(--gold); }
+.ask .top svg { width: 18px; height: 18px; flex: none; }
+.ask .profile { color: var(--soft); }
+.ask h2 { margin: 0 0 8px; font: 500 25px/1.2 var(--serif); letter-spacing: -0.005em; color: var(--strong); }
+.ask .what { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.ask code { font-family: var(--mono); font-size: 13.5px; color: var(--strong); }
+.from { margin: 18px 0 0; padding: 12px 14px; background: var(--sheet); border-radius: 8px; }
+.from .who { margin: 0 0 6px; font-size: 13px; color: var(--soft); }
+.from .who code { font-size: 13px; }
+.from .said { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.from .label { display: block; margin: 0 0 3px; font-size: 12px; color: var(--faint); }
+footer { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+footer .left { flex: 1; font-size: 12.5px; color: var(--faint); }
+.word { background: none; border: 0; padding: 2px 0; color: var(--soft); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.go { padding: 9px 18px; background: var(--call); border: 0; border-radius: 8px; font-size: 14.5px; font-weight: 600; color: #241d18; cursor: pointer; }
+.go:hover { background: #e49c73; }
+.go:disabled { opacity: 0.4; cursor: default; background: var(--call); }
+
+.over { max-width: 1320px; margin: 40px auto 0; }
+.stage { position: relative; height: 760px; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
+.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stage .dim { position: absolute; inset: 0; background: rgb(12 11 10 / 0.62); }
+.stage .ask { position: absolute; left: 50%; top: 50%; width: 460px; transform: translate(-50%, -50%); }
+</style>
+</head>
+<body>
+<p class="intro"><strong>Amostra da confirmação da empresa pelo MCP</strong>. Uma sessão pede pelo MCP uma ação que precisa do seu ok. O diálogo diz o que vai acontecer, quem pediu e o motivo, que vem marcado como palavras da sessão. O botão do verbo só aceita clique, e só 1 s depois de o diálogo aparecer. Enter e espaço nunca confirmam, Esc é "Agora não", e passados 2 min ele sai sozinho, com nada mudado. Abaixo, as três ações e, por último, o diálogo por cima do mapa, com a janela parada por baixo. Os nomes, as pastas e os motivos são inventados.</p>
+
+<div class="row">
+	<section class="state">
+		<p>Ligar um setor, pedido pela central</p>
+		<div class="ask" role="dialog" aria-labelledby="a-title">
+			<div class="top">
+				<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 2.5v6"/><path d="M5.2 4.9a5.6 5.6 0 1 0 7.6 0"/></svg>
+				<span>Pede o seu ok</span>
+			</div>
+			<h2 id="a-title">Ligar o setor padaria?</h2>
+			<p class="what">O chefe <code>padaria-chefe</code> abre em <code>~/padaria</code> e começa a trabalhar.</p>
+			<div class="from">
+				<p class="who">Pedido de <code>central</code></p>
+				<p class="said"><span class="label">o motivo, nas palavras da sessão</span>A fornada de domingo está travada desde ontem e o setor está desligado; o chefe junta as duas tarefas dela.</p>
+			</div>
+			<footer>
+				<span class="left">Sai sozinho em 1:48</span>
+				<button type="button" class="word">Agora não</button>
+				<button type="button" class="go">Ligar</button>
+			</footer>
+		</div>
+	</section>
+
+	<section class="state">
+		<p>Desligar um setor de outro perfil, no primeiro segundo</p>
+		<div class="ask" role="dialog" aria-labelledby="b-title">
+			<div class="top">
+				<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 2.5v6"/><path d="M5.2 4.9a5.6 5.6 0 1 0 7.6 0"/></svg>
+				<span>Pede o seu ok <span class="profile">· perfil Oficina, que não está à mostra</span></span>
+			</div>
+			<h2 id="b-title">Desligar o setor ateliê?</h2>
+			<p class="what">O chefe <code>atelie-chefe</code> escreve a mesa e fecha; as tarefas ficam.</p>
+			<div class="from">
+				<p class="who">Pedido de <code>central</code></p>
+				<p class="said"><span class="label">o motivo, nas palavras da sessão</span>As frentes do ateliê acabaram hoje, e nada novo entra até segunda.</p>
+			</div>
+			<footer>
+				<span class="left">Sai sozinho em 2:00</span>
+				<button type="button" class="word">Agora não</button>
+				<button type="button" class="go" disabled>Desligar</button>
+			</footer>
+		</div>
+	</section>
+
+	<section class="state">
+		<p>Contratar um posto, pedido pelo chefe do setor</p>
+		<div class="ask" role="dialog" aria-labelledby="c-title">
+			<div class="top">
+				<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="6" r="3"/><path d="M2 15.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M14.5 4.5v4M12.5 6.5h4"/></svg>
+				<span>Pede o seu ok</span>
+			</div>
+			<h2 id="c-title">Contratar o posto horta-codigo (código)?</h2>
+			<p class="what">A sessão <code>horta-codigo</code> abre em <code>~/horta</code>.</p>
+			<div class="from">
+				<p class="who">Pedido de <code>horta-chefe</code></p>
+				<p class="said"><span class="label">o motivo, nas palavras da sessão</span>Duas tarefas de código esperam um ocupante fixo no posto, e a rega automática volta na semana que vem.</p>
+			</div>
+			<footer>
+				<span class="left">Sai sozinho em 0:37</span>
+				<button type="button" class="word">Agora não</button>
+				<button type="button" class="go">Contratar</button>
+			</footer>
+		</div>
+	</section>
+</div>
+
+<section class="over">
+	<p>Por cima do mapa da empresa: o mapa e a janela ficam parados por baixo, e nenhuma tecla chega a uma sessão até ele responder</p>
+	<div class="stage">
+		<iframe src="company-map-sample.html" title="O mapa da empresa, por baixo" tabindex="-1"></iframe>
+		<div class="dim"></div>
+		<div class="ask" role="dialog" aria-labelledby="d-title">
+			<div class="top">
+				<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 2.5v6"/><path d="M5.2 4.9a5.6 5.6 0 1 0 7.6 0"/></svg>
+				<span>Pede o seu ok</span>
+			</div>
+			<h2 id="d-title">Ligar o setor padaria?</h2>
+			<p class="what">O chefe <code>padaria-chefe</code> abre em <code>~/padaria</code> e começa a trabalhar.</p>
+			<div class="from">
+				<p class="who">Pedido de <code>central</code></p>
+				<p class="said"><span class="label">o motivo, nas palavras da sessão</span>A fornada de domingo está travada desde ontem e o setor está desligado; o chefe junta as duas tarefas dela.</p>
+			</div>
+			<footer>
+				<span class="left">Sai sozinho em 1:48</span>
+				<button type="button" class="word">Agora não</button>
+				<button type="button" class="go">Ligar</button>
+			</footer>
+		</div>
+	</div>
+</section>
+</body>
+</html>

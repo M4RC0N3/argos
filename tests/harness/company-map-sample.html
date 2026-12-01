@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa da empresa (referência do make compare)</title>
+<style>
+  :root {
+    --bg: #2a2825;
+    --panel: #312e2a;
+    --line: #4a443d;
+    --ink: #d4cdbe;
+    --muted: #9a917f;
+    --faint: #6f675a;
+    --gold: #d9b45f;
+    --gold-bg: #3a3326;
+    --terra: #d07a5a;
+    --terra-bg: #3b2c25;
+    --teal: #6fb3a8;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --ui: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--ui); }
+  .frame { max-width: 1320px; margin: 0 auto; padding: 22px 24px 40px; }
+  header { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-bottom: 6px; }
+  header h1 { font: 500 26px/1.2 var(--serif); margin: 0; }
+  .modes { color: var(--muted); font-size: 13px; }
+  .modes b { color: var(--ink); font-weight: 600; }
+  .modes span { padding: 0 6px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; max-width: 1000px; }
+  .tally { display: flex; flex-wrap: wrap; gap: 22px; margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+  .tally strong { font: 600 20px/1 var(--ui); color: var(--ink); margin-right: 4px; }
+  .tally .gold strong { color: var(--gold); }
+  .tally .terra strong { color: var(--terra); }
+
+  .map { position: relative; display: grid; grid-template-columns: 110px 250px 1fr; column-gap: 44px; row-gap: 22px; }
+  svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  svg.wires path { fill: none; stroke: var(--line); stroke-width: 1.2; }
+  svg.wires path.soft { stroke-dasharray: 3 4; }
+
+  .root { grid-column: 1; grid-row: 1 / span 30; align-self: center; text-align: center; }
+  .root .who { font: 500 22px/1.1 var(--serif); }
+  .root .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  .chief { grid-column: 2; align-self: start; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .chief h2 { font: 500 18px/1.2 var(--serif); margin: 0 0 2px; }
+  .chief h2 small { font: 12px var(--ui); color: var(--muted); margin-left: 6px; }
+  .chief .what { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .chief .seat { font: 12px var(--mono); color: var(--faint); margin-bottom: 6px; }
+  .chief .seat b { font: 500 12px var(--ui); color: var(--muted); }
+  .chief .counts { font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .chief .counts .gold { color: var(--gold); }
+  .chief .counts .terra { color: var(--terra); }
+  .chief .counts .muted { color: var(--muted); }
+  .chief.proposal { border-style: dashed; }
+  .chief.services, .chief.bench { background: transparent; border-style: dashed; }
+
+  .team { grid-column: 3; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+  .post { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: start; }
+  .post > .label { font-size: 12.5px; color: var(--ink); padding-top: 7px; text-align: right; }
+  .post > .body { display: flex; flex-direction: column; gap: 2px; }
+  .s { display: grid; grid-template-columns: 196px 150px 1fr; gap: 12px; align-items: baseline; padding: 6px 10px; border-radius: 7px; }
+  .s .name { font: 13px/1.3 var(--mono); }
+  .s .seal { font-size: 12px; color: var(--muted); }
+  .s .front { font-size: 13px; }
+  .s .front .next { display: block; color: var(--muted); font-size: 12px; }
+  .s.holder { background: var(--panel); }
+  .s.hire { color: var(--faint); font-size: 12.5px; display: block; background: transparent; outline: 1px dashed var(--line); outline-offset: -1px; }
+  .s.hire b { font-weight: 500; color: var(--muted); }
+  .tasks { display: flex; flex-direction: column; gap: 1px; margin-left: 22px; }
+  .tasks .s { grid-template-columns: 174px 150px 1fr; padding: 3px 10px; font-size: 12.5px; }
+  .tasks .s .name { font-size: 12px; }
+  .tasks .s .name::before { content: "tarefa  "; font: 11px var(--ui); color: var(--faint); }
+  .tasks .s .front { font-size: 12.5px; }
+  .s.you { background: var(--gold-bg); }
+  .s.you .seal { color: var(--gold); }
+  .s.stuck { background: var(--terra-bg); }
+  .s.stuck .seal { color: var(--terra); }
+  .s.moving .seal { color: var(--teal); }
+  .s.quiet .name, .s.quiet .front { color: var(--muted); }
+  .s.me .name::after { content: "  esta sessão"; color: var(--muted); font: 11px var(--ui); }
+
+  .legend { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: 12.5px; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .legend .holder i { background: var(--panel); outline: 1px solid var(--line); }
+  .legend .hire i { background: transparent; outline: 1px dashed var(--line); }
+  .legend .gold i { background: var(--gold-bg); outline: 1px solid var(--gold); }
+  .legend .terra i { background: var(--terra-bg); outline: 1px solid var(--terra); }
+  .legend .teal i { background: transparent; outline: 1px solid var(--teal); }
+  .how { margin-top: 18px; color: var(--muted); font-size: 12.5px; max-width: 1000px; }
+  .how p { margin: 4px 0; }
+
+  @media (max-width: 960px) {
+    .map { grid-template-columns: 1fr; }
+    .root, .chief, .team { grid-column: 1; grid-row: auto; }
+    svg.wires { display: none; }
+    .post { grid-template-columns: 1fr; }
+    .post > .label { text-align: left; padding-top: 0; }
+    .s, .tasks .s { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <h1>Pessoal</h1>
+    <div class="modes"><span>Central</span>·<span><b>Empresa</b></span>·<span>lista</span><span><b>mapa</b></span></div>
+  </header>
+  <p class="note">O desenho aprovado por ele em 22/11 (o estilo e o roteiro dos fios são os da amostra, sem mudança), com uma empresa inventada: os nomes, as frentes e os passos daqui não são de ninguém. É a referência do <code>make compare</code> para o mapa da empresa.</p>
+
+  <div class="tally">
+    <div><strong>9</strong>postos</div>
+    <div><strong>3</strong>ocupados</div>
+    <div><strong>6</strong>a contratar</div>
+    <div><strong>4</strong>tarefas abertas</div>
+    <div class="gold"><strong>2</strong>esperando você</div>
+    <div class="terra"><strong>1</strong>travadas</div>
+  </div>
+
+  <div class="map" id="map">
+    <svg class="wires" id="wires"></svg>
+    <div class="root" id="root"><div class="who">Você</div><div class="sub">o topo da empresa</div></div>
+
+    <div class="chief" data-team="t-horta"><h2>horta</h2>
+      <div class="seat"><b>chefe</b> horta-chefe · a contratar</div>
+      <div class="counts"><span>3 postos · 1 ocupado</span><span>2 tarefas</span><span class="gold">1 esperando você</span></div></div>
+    <div class="team" id="t-horta">
+      <div class="post"><span class="label">código</span><div class="body">
+        <span class="s hire"><b>horta-codigo</b> · a contratar</span>
+        <div class="tasks">
+          <div class="s you"><span class="name">canteiro-de-ervas</span><span class="seal">esperando você</span><span class="front">canteiro de ervas<span class="next">a resposta dele sobre o adubo</span></span></div>
+          <div class="s quiet"><span class="name">rega-automatica</span><span class="seal">feito, pode fechar</span><span class="front">rega automática</span></div>
+        </div>
+      </div></div>
+      <div class="post"><span class="label">loja</span><div class="body">
+        <div class="s holder moving"><span class="name">horta-loja</span><span class="seal">andando</span><span class="front">banca de sábado<span class="next">a lista de preços</span></span></div>
+      </div></div>
+      <div class="post"><span class="label">conteúdo</span><div class="body">
+        <span class="s hire"><b>horta-conteudo</b> · a contratar</span>
+      </div></div>
+    </div>
+
+    <div class="chief" data-team="t-padaria"><h2>padaria</h2>
+      <div class="seat"><b>chefe</b> padaria-chefe · a contratar</div>
+      <div class="counts"><span>2 postos · nenhum ocupado</span><span>2 tarefas</span><span class="terra">1 travada</span></div></div>
+    <div class="team" id="t-padaria">
+      <div class="post"><span class="label">forno</span><div class="body">
+        <span class="s hire"><b>padaria-forno</b> · a contratar</span>
+        <div class="tasks">
+          <div class="s stuck"><span class="name">fornada-de-domingo</span><span class="seal">sem linha de Estado</span><span class="front">—</span></div>
+          <div class="s "><span class="name">massa-madre</span><span class="seal">esperando central</span><span class="front">fermento novo<span class="next">o sim da central</span></span></div>
+        </div>
+      </div></div>
+      <div class="post"><span class="label">entregas</span><div class="body">
+        <span class="s hire"><b>padaria-entregas</b> · a contratar</span>
+      </div></div>
+    </div>
+
+    <div class="chief services" data-team="t-serv"><h2>serviços</h2><div class="what">postos que atendem todos os setores</div>
+      <div class="counts"><span>2 postos · 2 ocupados</span><span class="gold">1 esperando você</span></div></div>
+    <div class="team" id="t-serv">
+      <div class="post"><span class="label">balcão</span><div class="body">
+        <div class="s holder you"><span class="name">balcao-inventado</span><span class="seal">esperando você</span><span class="front">pedido de sementes<span class="next">ele escolher o fornecedor</span></span></div>
+      </div></div>
+      <div class="post"><span class="label">revisão</span><div class="body">
+        <div class="s holder quiet"><span class="name">revisao-inventada</span><span class="seal">livre</span><span class="front">revisões</span></div>
+      </div></div>
+    </div>
+
+    <div class="chief bench" data-team="t-bench"><h2>bancada</h2><div class="what">a central e o que você abre fora da empresa</div>
+      <div class="counts"><span>1 sessão</span></div></div>
+    <div class="team" id="t-bench">
+      <div class="post"><span class="label">central</span><div class="body">
+        <div class="s holder"><span class="name">central</span><span class="seal">coordena</span><span class="front">a central</span></div>
+        <div class="tasks">
+          <div class="s moving"><span class="name">estudo-de-solo</span><span class="seal">andando</span><span class="front">análise do solo<span class="next">medir o canteiro 3</span></span></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="holder"><i></i>posto ocupado: sessão fixa do posto</span>
+    <span class="hire"><i></i>posto a contratar</span>
+    <span>tarefa: sessão temporária, pendurada no posto, que fecha quando acaba</span>
+    <span class="gold"><i></i>espera por você</span>
+    <span class="terra"><i></i>travada</span>
+    <span class="teal"><i></i>andando</span>
+  </div>
+</div>
+<script>
+  // The tree's wires: from "Você" to each chief, and from each chief to each of its posts.
+  function wire() {
+    const map = document.getElementById('map'), svg = document.getElementById('wires');
+    if (getComputedStyle(svg).display === 'none') return;
+    const box = map.getBoundingClientRect();
+    const at = (el, side) => {
+      const r = el.getBoundingClientRect();
+      return { x: (side === 'right' ? r.right : r.left) - box.left, y: r.top + 20 - box.top };
+    };
+    const curve = (a, b, soft) => {
+      const mid = (a.x + b.x) / 2;
+      return `<path${soft ? ' class="soft"' : ''} d="M${a.x},${a.y} C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}"/>`;
+    };
+    let out = '';
+    const root = document.querySelector('#root .who');
+    for (const chief of document.querySelectorAll('.chief')) {
+      const soft = chief.classList.contains('proposal') || chief.classList.contains('bench') || chief.classList.contains('services');
+      out += curve(at(root, 'right'), at(chief, 'left'), soft);
+      const team = document.getElementById(chief.dataset.team);
+      for (const label of team.querySelectorAll('.post > .label')) out += curve(at(chief, 'right'), at(label, 'left'), soft);
+    }
+    svg.innerHTML = out;
+  }
+  addEventListener('load', wire);
+  addEventListener('resize', wire);
+</script>
+</body>
+</html>

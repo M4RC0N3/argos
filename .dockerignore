@@ -1,0 +1,13 @@
+node_modules
+target
+src-tauri
+core
+daemon
+.svelte-kit
+build
+.git
+.superpowers
+docs
+# The worktrees under .worktrees/ each carry their own target/ (a Rust build, ~700 MB):
+# the names above only match at the root, so without this line COPY . . took them into the image.
+.worktrees

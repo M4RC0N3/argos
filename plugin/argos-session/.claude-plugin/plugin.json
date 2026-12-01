@@ -1,0 +1,28 @@
+{
+  "name": "argos-session",
+  "version": "0.5.2",
+  "description": "What Argos needs from a Claude Code session, without Janus or duck-os: the session's state, its finished turns for the Pendências do Argos, the vocabulary of the pieces the terminal draws, and the argos_* tools",
+  "author": {
+    "name": "Vinicius Melo"
+  },
+  "mcpServers": {
+    "argos": {
+      "command": "${HOME}/.argos/bin/argosd",
+      "args": [
+        "mcp"
+      ]
+    }
+  },
+  "userConfig": {
+    "pendencias": {
+      "type": "string",
+      "title": "Pendências",
+      "description": "De onde vêm as Pendências que valem nesta conta: argos (as do próprio Argos; o plugin ensina o vocabulário) ou duck-os (as da Leitura; o vocabulário vem do leitura, e o plugin não ensina nada).",
+      "options": [
+        "argos",
+        "duck-os"
+      ],
+      "default": "argos"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "argos-session-plugin",
+  "owner": {
+    "name": "Vinicius Melo"
+  },
+  "plugins": [
+    {
+      "name": "argos-session",
+      "source": "./",
+      "description": "Argos's own side of a Claude Code session",
+      "version": "0.5.2"
+    }
+  ],
+  "description": "Argos's own side of a Claude Code session, installed by Argos (or by infra/perfis on his Mac)"
+}

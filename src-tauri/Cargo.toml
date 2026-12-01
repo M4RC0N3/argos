@@ -1,0 +1,48 @@
+[package]
+name = "argos"
+description = "The argos window: rail, terminals and the reading column, a client of argosd"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+name = "argos_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "argos"
+path = "src/main.rs"
+
+[features]
+# A build without its maker's desk: no central, no Panorama, no profiles, no duck-os.
+# argosd gets the same switch.
+standalone = ["argosd/standalone"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+argos-core = { path = "../core" }
+# Only for `Paths` and `socket_path`: the window finds the socket by the background process's own rule.
+argosd = { path = "../daemon" }
+tauri = { version = "2", features = [] }
+# The folder picker of Cmd+N ("Escolher…").
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The page's `events` waits for the next event (`Notify`) up to its deadline (`time`).
+tokio = { version = "1", features = ["sync", "time"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# The removal puts the app in the Trash by NSFileManager, which asks no permission. Tauri
+# already brings this version; the features are only the four types the call needs.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSError", "NSFileManager", "NSString", "NSURL"] }
+
+[dev-dependencies]
+# Tauri's own menu crate, to check that each accelerator parses (Tauri drops one that does not).
+muda = { version = "0.20", default-features = false }
+tempfile = "3"

@@ -1,0 +1,59 @@
+#!/bin/bash
+# The identity argosd is signed with. macOS pins its Accessibility and Screen Recording grants to
+# the binary's designated requirement. Ad-hoc, that is the build's own hash, so every install drops
+# them; signed with one certificate, it is that certificate, and the grants survive a rebuild. The
+# certificate is self-signed and never trusted: neither signing nor the grant check asks for trust.
+#
+#   sign-argosd identity        once: create the code-signing identity in the keychain
+#   sign-argosd sign FILE ID    sign FILE as ID with it, or say why FILE stays ad-hoc
+#
+# ARGOS_SIGN_KEYCHAIN picks the keychain; the login keychain by default.
+set -euo pipefail
+
+NAME=argosd
+KEYCHAIN=${ARGOS_SIGN_KEYCHAIN:-$HOME/Library/Keychains/login.keychain-db}
+
+# The SHA-1 of the code-signing identity named $NAME in $KEYCHAIN; empty without one.
+identity() {
+	security find-identity -p codesigning "$KEYCHAIN" 2>/dev/null |
+		awk -F'"' -v name="$NAME" '$2 == name { split($1, f, " "); print f[2]; exit }'
+}
+
+case "${1:-}" in
+identity)
+	if [ -n "$(identity)" ]; then
+		echo "A identidade $NAME já está no chaveiro."
+		exit 0
+	fi
+	tmp=$(mktemp -d)
+	trap 'rm -rf "$tmp"' EXIT
+	pass=$(/usr/bin/openssl rand -hex 16)
+	printf '%s\n' '[req]' 'distinguished_name = dn' 'prompt = no' 'x509_extensions = ext' \
+		'[dn]' "CN = $NAME" \
+		'[ext]' 'basicConstraints = critical,CA:false' 'keyUsage = critical,digitalSignature' \
+		'extendedKeyUsage = critical,codeSigning' >"$tmp/cert.cnf"
+	# The system's LibreSSL: its PKCS#12 is one `security import` reads, and OpenSSL 3's is not.
+	/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$tmp/cert.cnf" \
+		-keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2>/dev/null
+	/usr/bin/openssl pkcs12 -export -name "$NAME" -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
+		-out "$tmp/id.p12" -passout "pass:$pass"
+	security import "$tmp/id.p12" -k "$KEYCHAIN" -P "$pass" -T /usr/bin/codesign >/dev/null
+	[ -n "$(identity)" ] || { echo "A identidade $NAME não apareceu no chaveiro." >&2; exit 1; }
+	echo "Identidade $NAME criada, válida por 10 anos. O próximo make install-daemon assina o argosd com ela."
+	;;
+sign)
+	file=${2:?arquivo}
+	id=${3:?identificador}
+	sha=$(identity)
+	if [ -z "$sha" ]; then
+		echo "Sem a identidade $NAME no chaveiro: o argosd sai assinado só pelo hash, e esta instalação derruba as permissões do macOS. make signing-identity resolve."
+		exit 0
+	fi
+	codesign --force --sign "$sha" --keychain "$KEYCHAIN" --identifier "$id" "$file"
+	echo "argosd assinado com a identidade $NAME."
+	;;
+*)
+	echo "uso: sign-argosd identity | sign <arquivo> <identificador>" >&2
+	exit 2
+	;;
+esac

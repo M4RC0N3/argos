@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The argos window talks to the shell only through argos commands, and opens the folder picker",
+  "windows": ["main"],
+  "permissions": ["core:default",
+    "core:window:allow-start-dragging", "dialog:allow-open"]
+}

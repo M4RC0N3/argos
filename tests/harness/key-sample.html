@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro do celular, amostra</title>
+<style>
+@font-face {
+	font-family: 'Newsreader Variable';
+	font-style: normal;
+	font-weight: 200 800;
+	src: url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2') format('woff2-variations');
+}
+:root {
+	--void: #171614; --sheet: #2a2825; --raise: #312f2b; --ink: #d4cdbe; --strong: #ede7db;
+	--soft: #a39b8d; --faint: #7d7669; --call: #d98b5f; --gold: #d9b45f;
+	--line-2: rgb(255 255 255 / 0.11);
+	--serif: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+	--ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+	--mono: 'JetBrains Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px 48px; background: var(--void); color: var(--ink); font-family: var(--ui); }
+.intro { max-width: 1560px; margin: 0 auto 24px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.intro strong { color: var(--strong); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start; }
+.state { width: min(460px, 100%); }
+.state > p, .over > p { margin: 0 0 10px; font-size: 13px; color: var(--faint); }
+
+.ask {
+	padding: 24px 28px 20px; background: var(--raise); color: var(--ink);
+	border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 28px 90px rgb(0 0 0 / 0.5);
+}
+.ask .top { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 13px; color: var(--gold); }
+.ask .top svg { width: 18px; height: 18px; flex: none; }
+.ask .profile { color: var(--soft); }
+.ask h2 { margin: 0 0 8px; font: 500 25px/1.2 var(--serif); letter-spacing: -0.005em; color: var(--strong); }
+.ask .what { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.ask code { font-family: var(--mono); font-size: 13.5px; color: var(--strong); }
+.from { margin: 18px 0 0; padding: 12px 14px; background: var(--sheet); border-radius: 8px; }
+.from .who { margin: 0 0 6px; font-size: 13px; color: var(--soft); }
+.from .who code { font-size: 13px; }
+.from .said { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.from .label { display: block; margin: 0 0 3px; font-size: 12px; color: var(--faint); }
+footer { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+footer .left { flex: 1; font-size: 12.5px; color: var(--faint); }
+.word { background: none; border: 0; padding: 2px 0; color: var(--soft); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.go { padding: 9px 18px; background: var(--call); border: 0; border-radius: 8px; font-size: 14.5px; font-weight: 600; color: #241d18; cursor: pointer; }
+.go:hover { background: #e49c73; }
+.go:disabled { opacity: 0.4; cursor: default; background: var(--call); }
+
+.over { max-width: 1320px; margin: 40px auto 0; }
+.stage { position: relative; height: 760px; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
+.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stage .dim { position: absolute; inset: 0; background: rgb(12 11 10 / 0.62); }
+.stage .ask { position: absolute; left: 50%; top: 50%; width: 460px; transform: translate(-50%, -50%); }
+.code { margin: 16px 0 0; padding: 14px 16px; background: var(--sheet); border-radius: 8px; }
+.code .label { display: block; margin: 0 0 6px; font-size: 12px; color: var(--faint); }
+.code .digits { font: 500 30px/1 var(--mono); letter-spacing: 0.08em; color: var(--strong); }
+.code .digits span + span { margin-left: 0.45em; }
+.code .hint { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--soft); }
+</style>
+</head>
+<body>
+<p class="intro"><strong>Amostra do cadastro do celular e do pedido que vem dele</strong>. O celular oferece um passkey, e só o seu sim nesta janela o cadastra, depois de conferir que o código é o mesmo que o celular mostra. Um pedido de ligar ou desligar um setor feito no celular aparece aqui também, sem motivo de sessão; quem responder primeiro, aqui ou no celular com Face ID, vale. O botão do verbo só aceita clique, e só 1 s depois de o diálogo aparecer. Os nomes e o código são inventados.</p>
+
+<div class="row">
+	<section class="state">
+		<p>Cadastrar o celular, com o código a conferir</p>
+		<div class="ask" role="dialog" aria-labelledby="a-title">
+			<div class="top">
+				<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="1.8" width="9" height="14.4" rx="2"/><path d="M8 13.6h2"/><circle cx="9" cy="6.6" r="1.6"/><path d="M9 8.2v2.6M9 9.8h1.3"/></svg>
+				<span>Pede o seu ok</span>
+			</div>
+			<h2 id="a-title">Cadastrar este celular?</h2>
+			<p class="what">O celular "iPhone de teste" passa a ligar e desligar os setores com Face ID. Confira se ele mostra o mesmo código.</p>
+			<div class="code">
+				<span class="label">o código que o celular mostra</span>
+				<div class="digits"><span>482</span><span>019</span></div>
+				<p class="hint">Se o código for outro, ou se você não pediu o cadastro agora, responda Agora não.</p>
+			</div>
+			<footer>
+				<span class="left">Sai sozinho em 1:48</span>
+				<button type="button" class="word">Agora não</button>
+				<button type="button" class="go">Cadastrar</button>
+			</footer>
+		</div>
+	</section>
+
+	<section class="state">
+		<p>Ligar um setor, pedido pelo celular</p>
+		<div class="ask" role="dialog" aria-labelledby="b-title">
+			<div class="top">
+				<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 2.5v6"/><path d="M5.2 4.9a5.6 5.6 0 1 0 7.6 0"/></svg>
+				<span>Pede o seu ok</span>
+			</div>
+			<h2 id="b-title">Ligar o setor padaria?</h2>
+			<p class="what">O chefe <code>padaria-chefe</code> abre em <code>~/padaria</code> e começa a trabalhar.</p>
+			<div class="from">
+				<p class="who">Pedido do celular. Você também pode confirmar lá, com Face ID.</p>
+			</div>
+			<footer>
+				<span class="left">Sai sozinho em 1:31</span>
+				<button type="button" class="word">Agora não</button>
+				<button type="button" class="go">Ligar</button>
+			</footer>
+		</div>
+	</section>
+</div>
+</body>
+</html>

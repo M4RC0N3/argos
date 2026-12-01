@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "title": "Argos",
+        "width": 1500,
+        "height": 950,
+        "minWidth": 1194,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["appimage"],
+    "externalBin": ["binaries/argosd"]
+  }
+}

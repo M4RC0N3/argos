@@ -1,0 +1,213 @@
+name: macOS package
+
+# The Mac installer: an unsigned .dmg whose window installs argosd on its first launch, and the
+# sample that proves it on a fresh runner, on a push to main that changes what goes into the
+# package, a v* tag, or by hand (gh workflow run macos.yml --ref <branch>) for a branch: an
+# installer build on every push of every branch was most of the Actions bill. The signed and
+# notarized package (the last two jobs) is only for a v* tag and a run by hand on main, with the
+# ARGOS_SIGN variable on, never for a plain push to main; nothing here publishes.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "core/**"
+      - "daemon/**"
+      - "src-tauri/**"
+      - "src/**"
+      - "plugin/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "package-lock.json"
+      - "svelte.config.js"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "launchd/**"
+      # The line endings of the plist template the core embeds.
+      - ".gitattributes"
+      - "scripts/mac/**"
+      - ".github/workflows/macos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # By event too: a merge to main never cancels a signing run by hand that waits for his approval
+  # or is in the notarization.
+  group: macos-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package and sample
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The Rust the Mac and the node build with (1.94): a newer clippy's new lints are not this
+      # change's to fix.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: "1.94.0"
+          components: clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+
+      - name: Interface
+        run: |
+          npm ci
+          NODE_ENV=production npm run build
+          test -f build/ui/index.html
+
+      # The window (src-tauri) does not build on the Linux node: its clippy and tests run here.
+      - name: Window clippy and tests
+        run: |
+          cargo clippy -p argos -p argosd --all-targets --no-deps -- -D warnings
+          cargo test -p argos --no-fail-fast
+
+      # The same commit for the window and the argosd inside: the window compares the build id
+      # argosd sends with its own (argos_core::install::this_build).
+      - name: Package
+        run: scripts/mac/package.sh "${GITHUB_SHA::12}" "$RUNNER_TEMP/one"
+
+      # A second package of another build, for the update line: it must say so and change nothing.
+      - name: Package of another build
+        run: scripts/mac/package.sh "${GITHUB_SHA::12}-b" "$RUNNER_TEMP/two"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argos-macos-dmg
+          path: ${{ runner.temp }}/one/*.dmg
+
+      - name: Sample
+        run: scripts/mac/sample.sh "$RUNNER_TEMP/one" "$RUNNER_TEMP/two" "$RUNNER_TEMP/amostra"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: argos-macos-sample
+          path: ${{ runner.temp }}/amostra
+
+  # M1: signed with Developer ID, notarized and stapled. Off until he turns it on (the repository
+  # variable ARGOS_SIGN = on), and only for main and the v* tags, the refs the release environment
+  # also lets in. Two jobs on two runners: the build runs npm, cargo's build scripts and Tauri,
+  # which could rewrite a script, the PATH or the job's environment, or leave a process behind, so
+  # it never sees a secret. The signing runner gets the checked-out scripts and the built app in a
+  # tar, and runs only Apple's tools.
+  signed-build:
+    name: Signed package, build with no secret
+    if: >-
+      vars.ARGOS_SIGN == 'on' && (startsWith(github.ref, 'refs/tags/v')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: "1.94.0"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+
+      # A tar keeps the bundle's modes and links, which the artifact upload alone would not, and
+      # COPYFILE_DISABLE keeps out the ._ files of extended attributes, which codesign refuses.
+      - name: Build
+        run: |
+          npm ci
+          NODE_ENV=production npm run build
+          scripts/mac/package.sh build "${GITHUB_SHA::12}"
+          COPYFILE_DISABLE=1 tar -C target/release/bundle/macos -cf "$RUNNER_TEMP/argos-app.tar" Argos.app
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argos-macos-app-unsigned
+          path: ${{ runner.temp }}/argos-app.tar
+          retention-days: 1
+
+  signed:
+    name: Signed and notarized
+    needs: signed-build
+    if: >-
+      vars.ARGOS_SIGN == 'on' && (startsWith(github.ref, 'refs/tags/v')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: macos-15
+    environment: release
+    timeout-minutes: 60
+    steps:
+      # No setup-node, npm, cargo nor cache on this runner: the scripts of the commit and the app.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: argos-macos-app-unsigned
+          path: ${{ runner.temp }}
+
+      - name: Unpack the app
+        run: |
+          mkdir -p target/release/bundle/macos
+          tar -C target/release/bundle/macos -xf "$RUNNER_TEMP/argos-app.tar"
+
+      # A keychain of this step only, locked again after 10 minutes; its password is random and
+      # dies with the runner. His .p12 password goes to openssl by the environment, never on a
+      # command line; the identity is wrapped again, through pipes, with a random password that
+      # security import takes. The notary key is a file of this step, removed before it ends.
+      - name: Sign and notarize, Apple tools only
+        env:
+          P12: ${{ secrets.ARGOS_DEVID_P12 }}
+          P12_PASSWORD: ${{ secrets.ARGOS_DEVID_P12_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.ARGOS_NOTARY_KEY }}
+          ARGOS_NOTARY_KEY_ID: ${{ secrets.ARGOS_NOTARY_KEY_ID }}
+          ARGOS_NOTARY_ISSUER: ${{ secrets.ARGOS_NOTARY_ISSUER }}
+        run: |
+          umask 077
+          ssl=/usr/bin/openssl
+          kc="$RUNNER_TEMP/argos-sign.keychain-db"
+          p12="$RUNNER_TEMP/id.p12"
+          wrapped="$RUNNER_TEMP/id-kc.p12"
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$p12" "$wrapped" "$key"; security delete-keychain "$kc" 2>/dev/null || true' EXIT
+          printf '%s' "$P12" | base64 --decode > "$p12"
+          "$ssl" pkcs12 -in "$p12" -passin env:P12_PASSWORD -noout 2>/dev/null ||
+            { echo "a senha do .p12 não abre o arquivo"; exit 1; }
+          P12_TMP=$("$ssl" rand -hex 16)
+          export P12_TMP
+          "$ssl" pkcs12 -export -passout env:P12_TMP -out "$wrapped" \
+            -inkey <("$ssl" pkcs12 -in "$p12" -passin env:P12_PASSWORD -nocerts -nodes 2>/dev/null) \
+            -in <("$ssl" pkcs12 -in "$p12" -passin env:P12_PASSWORD -nokeys 2>/dev/null)
+          rm -f "$p12"
+          kcpass=$("$ssl" rand -hex 16)
+          security create-keychain -p "$kcpass" "$kc"
+          security set-keychain-settings -lut 600 "$kc"
+          security unlock-keychain -p "$kcpass" "$kc"
+          security import "$wrapped" -k "$kc" -P "$P12_TMP" -T /usr/bin/codesign
+          rm -f "$wrapped"
+          unset P12_TMP
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          sha=$(security find-identity -v -p codesigning "$kc" | awk '/Developer ID Application/ { print $2; exit }')
+          [ -n "$sha" ] || { echo "nenhuma identidade Developer ID Application no .p12"; exit 1; }
+          printf '%s' "$NOTARY_KEY" > "$key"
+          ARGOS_SIGN_IDENTITY="$sha" ARGOS_NOTARY_KEY="$key" scripts/mac/package.sh sign "$RUNNER_TEMP/signed"
+
+      # What Gatekeeper does with a downloaded copy: the quarantine mark, then the checks.
+      - name: Gatekeeper
+        run: scripts/mac/gatekeeper.sh "$RUNNER_TEMP/signed"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argos-macos-dmg-signed
+          path: ${{ runner.temp }}/signed/*.dmg

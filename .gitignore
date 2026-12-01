@@ -1,0 +1,14 @@
+node_modules/
+build/
+.svelte-kit/
+target/
+src-tauri/gen/
+.superpowers/
+.DS_Store
+*.log
+tests/harness/out/
+.worktrees/
+__pycache__/
+# The argosd copied in by scripts/mac/package.sh (and the Windows build) for bundle.externalBin.
+src-tauri/binaries/
+src-tauri/python/

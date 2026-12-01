@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amostra · o quadro das frentes no Panorama</title>
+<!-- The board of the fronts, as he approved it on 29/11 (the Panorama do todo), with invented names:
+     the scene `board` of make compare draws the window's own beside it. -->
+<style>
+:root { --sheet:#2a2825; --ink:#d4cdbe; --strong:#ede7db; --soft:#a39b8d; --dim:#979080; --faint:#7d7669; --work:#93cbc2; --gold:#e3c98d; --done:#a9c79b; --line:rgb(255 255 255 / 0.065);
+ --ui:-apple-system,BlinkMacSystemFont,'SF Pro Text','Noto Sans','DejaVu Sans',sans-serif; --title:'Newsreader Variable',Georgia,serif; --mono:'JetBrains Mono',Menlo,monospace; color-scheme:dark; }
+* { box-sizing:border-box } html,body { margin:0; background:var(--sheet); color:var(--ink); font:15.5px/1.45 var(--ui); -webkit-font-smoothing:antialiased }
+.page { width:530px; padding:20px 24px 36px } p { margin:0 }
+.read { color:var(--soft); font-size:14px }
+h1 { font:400 24px/1.2 var(--title); color:var(--strong); margin:4px 0 6px }
+h2 { display:flex; justify-content:space-between; gap:12px; margin:26px 0 0; padding-bottom:6px; font:600 12px/1.3 var(--ui); letter-spacing:.08em; text-transform:uppercase; color:var(--dim) }
+h2 span { font-weight:400; letter-spacing:0; text-transform:none; color:var(--faint) }
+.front { padding:14px 0 18px; border-top:1px solid var(--line) }
+.front header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:baseline }
+h3 { margin:0; font:500 21px/1.25 var(--title); color:var(--strong) }
+.state { display:inline-flex; align-items:center; gap:6px; font-size:13.5px; white-space:nowrap }
+.going { color:var(--work) } .waits { color:var(--gold) } .stops { color:var(--soft) }
+.where { margin:6px 0 12px; font:400 17.5px/1.4 var(--title) }
+.part { display:grid; grid-template-columns:92px minmax(0,1fr); gap:12px; padding:7px 0 }
+.part > .label { font-size:13px; color:var(--dim); padding-top:2px }
+ul { margin:0; padding:0; list-style:none } li + li { margin-top:4px }
+.his > .label { color:var(--gold) } .his li { color:var(--strong) } .his li.gone { color:var(--soft) }
+.id { margin-left:6px; font:13px var(--mono); color:var(--faint) } .mark { margin-left:8px; font-size:13px; color:var(--done) }
+.nums { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px }
+.num b { display:block; font:500 17px/1.25 var(--mono); color:var(--strong) } .num span { display:block; font-size:13.5px; color:var(--soft) } .num small { display:block; margin-top:2px; font-size:12.5px; color:var(--faint) }
+</style>
+</head>
+<body>
+<div class="page">
+	<span class="read">Lido às 15:52</span>
+	<h1>5 frentes estão paradas em você. 4 andam sozinhas.</h1>
+	<h2>A loja<span>quadro de loja-chefe, há 2 h</span></h2>
+	<article class="front">
+		<header><h3>A vitrine nova</h3><span class="state waits"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>espera você, sessão site-novo</span></header>
+		<p class="where">A vitrine está pronta e espera o ok para entrar no ar.</p>
+		<div class="part"><span class="label">Andou hoje</span><ul><li>A revisão do vitrine #21 passou às 10:00.</li><li>As fotos novas subiram às 11:30.</li></ul></div>
+		<div class="part"><span class="label">Próximo</span><p>Juntar o #21 e conferir a página no ar.</p></div>
+		<div class="part his"><span class="label">É seu</span><ul><li>Juntar o vitrine #21.<span class="id">a1</span></li><li class="gone">Escolher a cor do botão.<span class="id">a9</span><span class="mark">saiu da lista</span></li></ul></div>
+		<div class="part"><span class="label">Números</span><div class="nums">
+			<div class="num"><b>R$ 12,50</b><span>gasto hoje</span><small>o painel inventado, lido em 29/11 13:21</small></div>
+			<div class="num"><b>3 contas</b><span>do anúncio hoje</span><small>o painel inventado, lido em 29/11 13:21</small></div>
+		</div></div>
+	</article>
+	<article class="front">
+		<header><h3>A loja na App Store</h3><span class="state stops"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>sem sessão</span></header>
+		<p class="where">O envio espera a revisão da Apple, sem sessão aberta.</p>
+		<div class="part"><span class="label">Próximo</span><p>Ler a resposta da revisão amanhã às 09:00.</p></div>
+	</article>
+	<h2>A horta<span>quadro de central, há 20 min</span></h2>
+	<article class="front">
+		<header><h3>As chaves da horta</h3><span class="state going"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>andando, sessão jardim</span></header>
+		<p class="where">A troca das chaves anda sozinha e acaba hoje.</p>
+		<div class="part"><span class="label">Andou hoje</span><ul><li>Duas das três chaves foram trocadas.</li></ul></div>
+		<div class="part"><span class="label">Próximo</span><p>Trocar a terceira chave às 18:00.</p></div>
+	</article>
+</div>
+</body>
+</html>

@@ -1,0 +1,179 @@
+name: Linux
+
+# The Linux build. Runs on a push to main that changes what goes into the AppImage, and by hand
+# (gh workflow run linux.yml --ref <branch>) for a branch: an installer build on every push of every
+# branch was most of the Actions bill. The macOS build stays on the Mac. Ubuntu 22.04: the oldest
+# glibc of the supported runners, so the AppImage runs on more systems.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "daemon/**"
+      - "src-tauri/**"
+      - "src/**"
+      - "plugin/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "package-lock.json"
+      - "svelte.config.js"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "launchd/**"
+      # The line endings of the plist template the core embeds.
+      - ".gitattributes"
+      - "scripts/linux/**"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+    inputs:
+      # A list, not free text: a run by hand never picks a paid GitHub image (macos-15,
+      # windows-2025). "padrao" is the repository's choice: CI_RUNNER_LINUX, else ubuntu-22.04.
+      runner:
+        description: "Where the Rust check runs"
+        type: choice
+        options:
+          - padrao
+          - lemnos
+        default: padrao
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Tauri's own list for Ubuntu (webkit2gtk-4.1 and libsoup 3 come with the first).
+  TAURI_DEPS: libwebkit2gtk-4.1-dev build-essential file libxdo-dev libssl-dev librsvg2-dev patchelf
+
+jobs:
+  check:
+    name: Rust on Linux
+    # The check needs no old glibc, so it can run on the build node's own runner: a run by hand
+    # picks it, and the CI_RUNNER_LINUX variable moves the job there for good (deleting the
+    # variable brings it back here). The AppImage below stays on ubuntu-22.04.
+    runs-on: ${{ inputs.runner == 'lemnos' && 'lemnos' || vars.CI_RUNNER_LINUX || 'ubuntu-22.04' }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      # A self-hosted runner pod has 2 CPUs and 3 GiB: two jobs keep the build, and the link of
+      # WebKit, inside it. What the runner is, for the record of the first runs there.
+      - name: Runner limits
+        if: runner.environment != 'github-hosted'
+        run: |
+          echo CARGO_BUILD_JOBS=2 >> "$GITHUB_ENV"
+          grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release
+          uname -m
+          nproc
+          free -m
+
+      # zsh: argosd's tests start sessions with it, as on the Mac and the build node.
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $TAURI_DEPS zsh netcat-openbsd
+
+      # tauri-build wants the interface folder and the sidecar to exist; the check does not need
+      # them built.
+      - name: Interface folder
+        run: |
+          mkdir -p build/ui && echo '<!doctype html>' > build/ui/index.html
+          mkdir -p src-tauri/binaries
+          touch "src-tauri/binaries/argosd-$(rustc -vV | sed -n 's/^host: //p')"
+
+      - name: clippy
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p argos --all-targets --features standalone -- -D warnings
+
+      - name: Tests
+        if: always()
+        # The profile ids core/tests/no_profile_names.rs looks for: a secret, not a variable, so the
+        # open repository never shows them; without it the test fails and says so.
+        env:
+          ARGOS_PROFILE_IDS: ${{ secrets.ARGOS_PROFILE_IDS }}
+        run: cargo test --workspace --no-fail-fast
+
+  appimage:
+    name: AppImage and sample
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+
+      # Xvfb and the tools the sample clicks and takes pictures with; zsh is the login shell the
+      # sample gives the account, so the column terminal shows it is the account's, not a default.
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $TAURI_DEPS xvfb xdotool imagemagick dbus-x11 zsh desktop-file-utils
+
+      - name: Interface
+        run: |
+          npm ci
+          npm run build
+
+      # argosd goes inside the AppImage, beside the window (bundle.externalBin of
+      # tauri.linux.conf.json, named by the target as Tauri asks).
+      - name: argosd
+        run: |
+          cargo build --release -p argosd --features standalone
+          mkdir -p src-tauri/binaries
+          cp target/release/argosd src-tauri/binaries/argosd-x86_64-unknown-linux-gnu
+
+      # The bundler runs linuxdeploy, itself an AppImage: without FUSE it runs it taken apart.
+      - name: AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: npx --yes @tauri-apps/cli@2.12.6 build --bundles appimage --features standalone
+
+      # A second build, another version, for the sample's update step: only the window's crate
+      # builds again.
+      - name: AppImage B
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/a" && mv target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/a/"
+          npx --yes @tauri-apps/cli@2.12.6 build --bundles appimage --features standalone --config '{"version":"0.1.1"}'
+          mkdir -p "$RUNNER_TEMP/b" && mv target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/b/"
+          mv "$RUNNER_TEMP"/a/*.AppImage target/release/bundle/appimage/
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argos-linux-appimage
+          path: target/release/bundle/appimage/*.AppImage
+
+      - name: Sample
+        env:
+          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
+        run: |
+          sudo chsh -s /usr/bin/zsh "$(id -un)"
+          touch "$HOME/.zshrc"
+          # The runner leaves completion folders group-writable, and zsh's compinit then stops every
+          # login shell with a question; a clean machine has them as the package installs them.
+          zsh -c 'autoload -U compaudit; compaudit' 2>/dev/null | xargs -r sudo chmod g-w,o-w
+          appimage=$(ls target/release/bundle/appimage/*.AppImage | head -1)
+          xvfb-run -a -s '-screen 0 1920x1080x24' dbus-run-session -- \
+            bash scripts/linux/sample.sh "$appimage" "$RUNNER_TEMP/amostra" "$(ls "$RUNNER_TEMP"/b/*.AppImage | head -1)"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: argos-linux-sample
+          path: ${{ runner.temp }}/amostra

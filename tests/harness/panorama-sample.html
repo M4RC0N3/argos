@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panorama, direção 2 (referência do make compare, nomes inventados)</title>
+<style>
+:root { --sheet:#2a2825; --ink:#d4cdbe; --strong:#ede7db; --soft:#a39b8d; --call:#d98b5f; --work:#93cbc2; --gold:#e3c98d; --line:rgb(255 255 255 / 0.065);
+ --ui:-apple-system,BlinkMacSystemFont,'SF Pro Text','Noto Sans','DejaVu Sans',sans-serif; --title:'Newsreader Variable',Georgia,serif; color-scheme:dark; }
+* { box-sizing:border-box } html,body { margin:0; background:var(--sheet); color:var(--ink); font:15.5px/1.45 var(--ui); -webkit-font-smoothing:antialiased }
+.page { width:530px; padding:20px 24px 36px } p { margin:0 }
+.read { color:var(--soft); font-size:14px }
+h1 { font:400 24px/1.2 var(--title); color:var(--strong); margin:4px 0 6px }
+h2 { font:500 18px/1.3 var(--title); color:var(--strong); margin:26px 0 6px }
+ol,ul { list-style:none; margin:0; padding:0 }
+.card { display:grid; grid-template-columns:58px 1fr; gap:14px; padding:12px 0; border-top:1px solid var(--line) }
+.clock { text-align:right; color:var(--call) } .clock b { display:block; font:500 30px/1 var(--title) } .clock span { font-size:14px }
+h3 { font:500 19px/1.25 var(--title); color:var(--strong); margin:0 0 4px }
+.card li { display:grid; grid-template-columns:16px 1fr auto; gap:8px; align-items:baseline; padding:3px 0 }
+.card svg { width:12px; height:12px; color:var(--soft); position:relative; top:1px }
+em { font-style:normal; font-size:14px } em.d { color:var(--gold) } em.t { color:var(--work) }
+.times { color:var(--soft); margin-left:8px } .next { color:var(--soft) }
+.moving li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--line) } .moving span + span { color:var(--soft) }
+.others { margin-top:22px; color:var(--soft) }
+</style>
+</head>
+<body><div class="page">
+<p class="read">Lido às 15:52</p>
+<h1>5 frentes estão paradas em você. 4 andam sozinhas.</h1>
+<h2>Paradas em você, da que espera há mais tempo</h2>
+<ol><li class="card"><div class="clock"><b>2</b><span>h</span></div><div><h3>a vitrine nova na loja</h3><ul><li><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Juntar o vitrine #21</span><em class="d">decidir</em></li></ul></div></li><li class="card"><div class="clock"><b>54</b><span>min</span></div><div><h3>o texto de dezembro</h3><ul><li><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Mandar à revisora o texto e as fotos</span><em class="t">fazer</em></li><li><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>No dia 02/12, a turma lê o texto na sala…</span><em class="d">decidir</em></li></ul></div></li><li class="card"><div class="clock"><b>38</b><span>min</span></div><div><h3>a loja na App Store</h3><ul><li><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Pôr o acesso do revisor na produção</span><em class="t">fazer</em></li><li><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>Abrir agora o posto loja-codigo <span class="times">2 vezes</span></span><em class="d">decidir</em></li></ul></div></li><li class="card"><div class="clock"><b>5</b><span>min</span></div><div><h3>as chaves da horta</h3><p class="next">o ok dele para trocar a chave</p></div></li><li class="card"><div class="clock"><b>3</b><span>min</span></div><div><h3>obras-app, sem frente escrita</h3></div></li></ol>
+<h2>Andando sem você</h2>
+<ul class="moving"><li><span>as fotos novas</span><span>andando</span></li><li><span>acervo-app, sem frente escrita</span><span>espera fora: o acervo</span></li><li><span>a revisão do vitrine #21</span><span>espera vitrine</span></li><li><span>a conversa com o banco</span><span>espera fora: o banco</span></li></ul>
+<p class="others">E 2 pedidos que nenhuma sessão espera agora, do mais antigo</p>
+</div></body>
+</html>

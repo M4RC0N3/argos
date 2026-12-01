@@ -1,0 +1,54 @@
+[package]
+name = "argosd"
+description = "The background process where the argos sessions live: PTYs, their screens, the registry and a private socket"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+name = "argosd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "argosd"
+path = "src/main.rs"
+
+[features]
+# A build without its maker's desk: no central, no Janus, no MCP hub to wait for, and argos_read
+# never asks the duck-os.
+standalone = []
+
+[dependencies]
+argos-core = { path = "../core" }
+base64 = "0.22"
+# The challenges of his phone's passkey: the system's random bytes, on macOS and Windows.
+getrandom = "0.3"
+portable-pty = "0.9"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
+uuid = { version = "1", features = ["v4"] }
+vt100 = "0.18"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+  "Win32_System_Time",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+# The phone's side of a passkey in the tests: a P-256 key of the test signs.
+p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
+sha2 = "0.10"

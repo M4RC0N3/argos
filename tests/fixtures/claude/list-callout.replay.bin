@@ -1,0 +1,87 @@
+[91m ▐[40m▛███▛█   [39;49;1mClaude Code [38;2;163;155;141;22mv2.1.322
+[91m▝▜[40m█████[49m█▀  [38;2;163;155;141mHaiku 4.5 · API Usage Billing
+[91m ▝▝   ▝▝   [38;2;163;155;141m/private/tmp/argos-fixtureaIroV2
+
+
+[48;2;54;51;47m❯ [38;2;212;205;190mfaça o teste[39m                                                                                                
+
+[38;2;169;201;143;49m⏺[m [1mBash[m(printf 'saida %s\n' 1 2 3 4 5 6 7 8)
+[38;2;163;155;141m  ⎿  [msaida 1
+     saida 2
+     saida 3
+     [2m… +5 lines (ctrl+o to expand)
+
+[38;2;169;201;143;22m⏺[m [1mBash[m(printf '%s %s\n' "um texto longo o bastante para passar das cento e dez colunas do terminal"
+      ./pasta/do/arquivo.txt && printf 'fim\n')
+[38;2;163;155;141m  ⎿  [mum texto longo o bastante para passar das cento e dez colunas do terminal ./pasta/do/arquivo.txt
+     fim
+
+[38;2;169;201;143m⏺ [39;1mBash[m(printf 'um\n'
+      printf 'dois\n' --)
+[38;2;163;155;141m  ⎿  [mum
+     dois
+
+[38;2;169;201;143m⏺ [39;1mBash[m(printf 'a\n'
+      printf 'b\n'…)
+[38;2;163;155;141m  ⎿  [ma
+     b
+     c
+     [2m… +2 lines (ctrl+o to expand)
+
+[38;2;169;201;143;22m⏺[m [1mBash[m(printf '%s\n' alfa-bravo-charlie-delta-echo-foxtrot-golf-hotel-india-juliett-kilo-lima-mike-november-os
+      car-papa-quebec-romeo-sierra-tango-uniform-victor-whiskey…)
+[38;2;163;155;141m  ⎿  [malfa-bravo-charlie-delta-echo-foxtrot-golf-hotel-india-juliett-kilo-lima-mike-november-oscar-papa-qu
+     ebec-romeo-sierra-tango-uniform-victor-whiskey-xray-yankee-zulu-alfa-bravo-charlie-delta-echo-foxtro
+     t-golf-hotel-india-juliett-kilo-lima-mike-november
+
+[38;2;169;201;143m⏺[m [1mBash[m(printf '🚀 %s\n' "pronto" --)
+[38;2;163;155;141m  ⎿  [m🚀 pronto
+     🚀 --
+
+[38;2;212;205;190m⏺ [mUm parágrafo antes da lista, para que ela não comece na linha da marca da resposta.
+
+  1. Primeiro passo, com texto bastante para ocupar duas linhas no terminal de teste de cento e dez colunas,
+     sem dúvida.
+
+     [94mbash /tmp/exemplo/roteiro.sh
+
+  [39;2m▎ [1;3mAtenção:[22m ao regar, a mangueira molha os três canteiros do fundo: até dez mudas novas ficam encharcadas no 
+  mesmo dia, todas juntas. Isso não se desfaz.
+[m  2. Segundo passo, depois do roteiro acima.
+  3. Terceiro passo, com uma citação cuja primeira linha termina na largura exata do terminal.
+
+  [2m▎ [1;3mAtenção:[22m ao regar, a mangueira molha os três canteiros do fundo: até dez mudas novas ficam encharcadas nos
+[m  [3mmesmos dias, todas juntas. Isso não se desfaz.
+[m  4. Quarto passo, logo depois da citação.
+  5. Quinto passo, com uma decisão cuja primeira linha cabe numa linha e a segunda quebra.
+
+  [2m▎[m [1;3mDecisão sua:[22m A rega fica para amanhã?
+  [2;23m▎ [22;3mRecomendo hoje, porque o canteiro já secou, a muda nova não aguenta mais um dia de sol e o risco de 
+  esperar é maior que o de regar agora.
+[m  6. Sexto passo, logo depois da decisão.
+
+  A mesma citação fora da lista, para comparar:
+
+  [2m▎ [1;3mAtenção:[22m ao regar, a mangueira molha os três canteiros do fundo: até dez mudas novas ficam encharcadas no 
+  [2;23m▎ [22;3mmesmo dia, todas juntas. Isso não se desfaz.
+
+  [mUma citação fora da lista com um título logo abaixo, sem linha em branco entre os dois:
+
+  [2m▎ [1;3mAtenção:[22m a horta fica sem rega no domingo.
+
+[m  [1;3;4mTítulo inventado
+
+  [mFim da resposta de teste.
+
+[38;2;163;155;141m✻[m [38;2;163;155;141mBaked for 6s · done 12:00
+
+[38;2;110;103;92m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[m❯ [7m 
+[38;2;110;103;92;27m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [38;2;163;155;141m⏸ manual mode on · ? for shortcuts
+[?25l[m[H[J[2C[2m▎[C[1;3mAtenção:[22m ao regar, a mangueira molha os três canteiros do fundo: até dez mudas novas ficam encharcadas nos
+[m  [3mmesmos dias, todas juntas. Isso não se desfaz.
+[m  4.[CQuarto[Cpasso,[Clogo[Cdepois[Cda[Ccitação.[4;3H5.[CQuinto[Cpasso,[Ccom[Cuma[Cdecisão[Ccuja[Cprimeira[Clinha[Ccabe[Cnuma[Clinha[Ce[Ca[Csegunda[Cquebra.[6;1H  [2m▎[m [1;3mDecisão sua:[22m A rega fica para amanhã?[7;3H[2;23m▎[C[22;3mRecomendo hoje, porque o canteiro já secou, a muda nova não aguenta mais um dia de sol e o risco de [8;3Hesperar é maior que o de regar agora.
+[m  6.[CSexto[Cpasso,[Clogo[Cdepois[Cda[Cdecisão.[11;1H  A mesma citação fora da lista, para comparar:[13;3H[2m▎[C[1;3mAtenção:[22m ao regar, a mangueira molha os três canteiros do fundo: até dez mudas novas ficam encharcadas no [14;3H[2;23m▎[C[22;3mmesmo dia, todas juntas. Isso não se desfaz.[16;3H[mUma[Ccitação[Cfora[Cda[Clista[Ccom[Cum[Ctítulo[Clogo[Cabaixo,[Csem[Clinha[Cem[Cbranco[Centre[Cos[Cdois:[18;1H  [2m▎[C[1;3mAtenção:[22m a horta fica sem rega no domingo.[20;1H[m  [1;3;4mTítulo inventado[22;3H[mFim[Cda[Cresposta[Cde[Cteste.[24;1H[38;2;163;155;141m✻[m [38;2;163;155;141mBaked for 6s · done 12:00[26;1H[38;2;110;103;92m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[m❯ [7m 
+[38;2;110;103;92;27m──────────────────────────────────────────────────────────────────────────────────────────────────────────────[29;3H[38;2;163;155;141m⏸[Cmanual[Cmode[Con[C·[C? for shortcuts[27;3H[m>[?1l[?2004h

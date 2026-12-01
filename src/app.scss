@@ -1,0 +1,1113 @@
+// The window in the Leitura palette (the one the duck-os reading page and the iTerm profile use),
+// on a sky. Interface type is the system's, titles are Newsreader, packed with the app, and the
+// terminal keeps JetBrains Mono. The state dots keep --call, --work, --faint and --rest.
+
+:root {
+	--void: #171614;
+	--sheet: #2a2825;
+	--raise: #312f2b;
+	--ink: #d4cdbe;
+	--strong: #ede7db;
+	--soft: #a39b8d;
+	--dim: #979080;
+	--faint: #7d7669;
+	--call: #d98b5f;
+	--wait: #e4a982;
+	--work: #93cbc2;
+	--rest: #a39b8d;
+	--gold: #e3c98d;
+	--done: #a9c79b;
+	--danger: #e29a8c;
+	--line: rgb(255 255 255 / 0.065);
+	--line-2: rgb(255 255 255 / 0.11);
+	--ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+	--read-title: 'Newsreader Variable', Georgia, serif;
+	--read: 'Literata Variable', Georgia, serif;
+	--mono: 'JetBrains Mono', Menlo, monospace;
+	--rail-width: 272px;
+	--out: cubic-bezier(0.22, 1, 0.36, 1);
+	--spring: linear(0, 0.02 2%, 0.2 9%, 0.58 20%, 0.86 31%, 1.01 42%, 1.05 50%, 1.03 62%, 1 100%);
+
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	background: var(--void);
+	color: var(--ink);
+	font-family: var(--ui);
+	font-optical-sizing: auto;
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--line-2);
+	border-radius: 5px;
+	border: 2px solid transparent;
+	background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background-color: #5a554c;
+}
+
+// A text button: a word the eye reads, underlined on hover, never a box or a pill.
+.word {
+	background: none;
+	border: 0;
+	padding: 2px 0;
+	color: var(--soft);
+	font-size: 13.5px;
+	font-weight: 500;
+	cursor: pointer;
+	text-decoration: underline;
+	text-decoration-color: transparent;
+	text-underline-offset: 4px;
+	transition:
+		color 0.12s ease,
+		text-decoration-color 0.12s ease;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--strong);
+		text-decoration-color: var(--line-2);
+		outline: none;
+	}
+
+	&.danger:hover,
+	&.danger:focus-visible {
+		color: var(--danger);
+	}
+
+	&:disabled {
+		color: var(--faint);
+		cursor: default;
+		text-decoration-color: transparent;
+	}
+}
+
+// The state of a session, everywhere it shows: filled at work, the color of work hollow when
+// something runs and nothing is at work on it, the call when it waits for him.
+.dot {
+	display: inline-block;
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--rest);
+
+	&.waiting {
+		background: var(--call);
+	}
+
+	&.working,
+	&.starting {
+		background: var(--work);
+	}
+
+	&.starting {
+		opacity: 0.55;
+	}
+
+	&.background {
+		background: none;
+		box-shadow: inset 0 0 0 1.5px var(--work);
+	}
+
+	&.closed {
+		background: none;
+		box-shadow: inset 0 0 0 1.5px var(--faint);
+	}
+
+	// No Janus on this Mac: the rest color, hollow, as nothing says more.
+	&.unknown {
+		background: none;
+		box-shadow: inset 0 0 0 1.5px var(--rest);
+	}
+
+	// In the pause: two bars of gold, open or closed.
+	&.paused {
+		position: relative;
+		height: 9px;
+		border-radius: 0;
+		background: none;
+
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			width: 2.6px;
+			border-radius: 1px;
+			background: var(--gold);
+		}
+
+		&::before {
+			left: 0;
+		}
+
+		&::after {
+			right: 0;
+		}
+	}
+}
+
+kbd {
+	font-family: var(--mono);
+	font-size: 11.5px;
+	color: var(--faint);
+}
+
+// The window's dialogs (Cmd+N, rename, the confirmation to end): one sheet over the window.
+dialog.sheet {
+	width: min(560px, calc(100vw - 48px));
+	padding: 26px 30px 22px;
+	background: var(--raise);
+	color: var(--ink);
+	border: 1px solid var(--line-2);
+	border-radius: 12px;
+	box-shadow: 0 28px 90px rgb(0 0 0 / 0.5);
+
+	&::backdrop {
+		background: rgb(22 20 18 / 0.6);
+	}
+
+	h2 {
+		margin: 0 0 16px;
+		font-size: 23px;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		color: var(--strong);
+	}
+
+	label {
+		display: block;
+		margin: 16px 0 7px;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--soft);
+	}
+
+	input {
+		width: 100%;
+		padding: 10px 12px;
+		background: var(--sheet);
+		border: 1px solid var(--line-2);
+		border-radius: 8px;
+		font-family: var(--mono);
+		font-size: 15px;
+		color: var(--strong);
+
+		&:focus {
+			outline: none;
+			border-color: var(--call);
+		}
+
+		&[aria-invalid='true'] {
+			border-color: var(--danger);
+		}
+	}
+
+	.folder {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+
+		input {
+			flex: 1;
+		}
+	}
+
+	// The folders a session works in beyond its own: one line each, under the field of its own.
+	.more {
+		margin: 6px 0 0;
+		padding: 0;
+		list-style: none;
+
+		li {
+			display: flex;
+			align-items: baseline;
+			gap: 16px;
+			padding: 4px 0 4px 12px;
+		}
+
+		.path {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-family: var(--mono);
+			font-size: 14px;
+			color: var(--strong);
+		}
+	}
+
+	.hint {
+		margin: 7px 0 0;
+		font-size: 13px;
+		line-height: 1.45;
+		color: var(--soft);
+	}
+
+	.message {
+		margin: 0;
+		font-size: 17px;
+		line-height: 1.55;
+		color: var(--ink);
+
+		strong {
+			color: var(--strong);
+			font-weight: 600;
+		}
+	}
+
+	.error {
+		min-height: 1.45em;
+		margin: 9px 0 0;
+		font-size: 13.5px;
+		line-height: 1.45;
+		color: var(--danger);
+	}
+
+	footer {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 24px;
+		margin-top: 16px;
+	}
+
+	.go {
+		padding: 9px 16px;
+		background: var(--call);
+		border: 0;
+		border-radius: 8px;
+		font-size: 14.5px;
+		font-weight: 600;
+		color: #241d18;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: #e49c73;
+			outline: none;
+		}
+
+		&.danger {
+			background: var(--danger);
+
+			&:hover,
+			&:focus-visible {
+				background: #eaab9f;
+			}
+		}
+
+		&:disabled {
+			opacity: 0.6;
+			cursor: default;
+		}
+	}
+}
+
+// The drawings over a terminal's rows (src/lib/overlay.ts): a layer as large as the screen, clipped
+// at its edges, under the pointer only where a drawing is.
+.pieces-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 8;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.pieces-overlay-item {
+	position: absolute;
+	left: 0;
+	right: 0;
+	pointer-events: auto;
+}
+
+// The whole drawing of a piece the screen's edge cuts, inside the item over the rows that show
+// (src/lib/overlay.ts places it).
+.pieces-overlay-cut {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+// The copy button at the end of a command's row (src/lib/commandView.ts), as in the rich pieces
+// mockup. Its row stays the terminal's: only the button takes the pointer.
+.piece-command {
+	pointer-events: none;
+
+	.copy {
+		position: absolute;
+		top: 1px;
+		bottom: 1px;
+		display: flex;
+		align-items: center;
+		padding: 0 8px;
+		border: 0;
+		border-radius: 5px;
+		background: none;
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11);
+		font-family: var(--ui);
+		font-size: 12.5px;
+		font-weight: 550;
+		white-space: nowrap;
+		color: var(--soft);
+		cursor: pointer;
+		pointer-events: auto;
+		transition:
+			color 0.14s,
+			background 0.14s;
+
+		&:hover {
+			color: var(--strong);
+			background: rgb(255 255 255 / 0.06);
+		}
+
+		&.done {
+			color: var(--done);
+		}
+	}
+
+	// The terminal's word (slice C), built with its item and shown only while the column is there
+	// and the row's argosd hosts a shell (`.takes`): hidden, it has no box, and copiar's own `left`
+	// keeps it where it was.
+	.copy.take {
+		display: none;
+	}
+
+	.takes & .copy.take {
+		display: flex;
+	}
+}
+
+// A mermaid diagram over its block (src/lib/diagramView.ts), as in the rich pieces mockup.
+.piece-diagram {
+	background: var(--sheet);
+	cursor: zoom-in;
+
+	.frame {
+		position: absolute;
+		inset: 3px 0 3px calc(var(--cell) * 2);
+		padding: 8px 12px;
+		overflow: hidden;
+		border-radius: 8px;
+		background: rgb(0 0 0 / 0.12);
+		box-shadow: inset 0 0 0 1px var(--line);
+
+		// A click anywhere on the drawing is the zoom, never a part of the SVG.
+		svg {
+			display: block;
+			pointer-events: none;
+		}
+	}
+
+	.hint {
+		position: absolute;
+		right: 10px;
+		bottom: 8px;
+		font: 12px var(--ui);
+		color: var(--dim);
+		opacity: 0;
+		transition: opacity 0.16s;
+	}
+
+	&:hover .hint {
+		opacity: 1;
+	}
+
+	&.error {
+		display: flex;
+		align-items: center;
+		padding-left: calc(var(--cell) * 2);
+		cursor: default;
+		font: 13px var(--mono);
+		color: var(--dim);
+	}
+}
+
+.piece-zoom {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	display: grid;
+	place-items: center;
+	background: rgb(10 9 8 / 0.72);
+	cursor: zoom-out;
+
+	.panel {
+		width: min(1100px, 86vw);
+		height: min(560px, 72vh);
+		padding: 28px;
+		border-radius: 14px;
+		background: var(--sheet);
+		box-shadow: 0 30px 80px rgb(0 0 0 / 0.55);
+
+		svg {
+			display: block;
+			pointer-events: none;
+		}
+	}
+}
+
+// A table or a chart redrawn over its rows (src/lib/tableView.ts, chartView.ts), as in the rich
+// pieces mockup: an opaque sheet over the text Claude Code printed. Its text is selected by the
+// piece's own highlight (src/lib/drawnText.ts), never the browser's, so the keys stay with the
+// terminal.
+.piece-drawn {
+	background: var(--sheet);
+	user-select: none;
+	-webkit-user-select: none;
+	cursor: text;
+}
+
+.piece-table table {
+	position: absolute;
+	inset: 2px 0 2px calc(var(--cell) * 2);
+	width: calc(100% - var(--cell) * 2);
+	height: calc(100% - 4px);
+	border-collapse: collapse;
+	font: 15.5px/1.35 var(--ui);
+	color: var(--ink);
+
+	th,
+	td {
+		padding: 0 16px;
+		text-align: left;
+		vertical-align: middle;
+		border-bottom: 1px solid var(--line);
+	}
+
+	th {
+		font-weight: 550;
+		color: var(--soft);
+	}
+
+	tr:last-child td {
+		border-bottom: 0;
+	}
+
+	.key {
+		color: var(--soft);
+	}
+
+	.rec {
+		background: rgb(255 255 255 / 0.045);
+		color: var(--strong);
+	}
+
+	th.rec,
+	th.rec strong {
+		font-weight: 700;
+		color: var(--strong);
+	}
+
+	strong {
+		font-weight: 650;
+		color: var(--strong);
+	}
+
+	code {
+		padding: 0 3px;
+		border-radius: 3px;
+		background: rgb(0 0 0 / 0.2);
+		font: 14px var(--mono);
+		color: var(--strong);
+	}
+}
+
+.piece-chart {
+	.chart {
+		position: absolute;
+		inset: 6px 0 6px calc(var(--cell) * 2);
+		display: grid;
+		align-content: center;
+		row-gap: 4px;
+	}
+
+	.head {
+		display: flex;
+		align-items: baseline;
+		gap: 18px;
+	}
+
+	h4 {
+		margin: 0 0 2px;
+		font: 550 14px var(--ui);
+		letter-spacing: 0.02em;
+		color: var(--soft);
+	}
+
+	.legend {
+		display: flex;
+		gap: 14px;
+		font: 12.5px var(--ui);
+		color: var(--soft);
+
+		i {
+			display: inline-block;
+			width: 9px;
+			height: 9px;
+			margin-right: 5px;
+			border-radius: 2px;
+		}
+	}
+
+	.bar-i {
+		display: grid;
+		grid-template-columns: 104px minmax(0, 1fr) minmax(52px, max-content);
+		align-items: center;
+		gap: 14px;
+		font: 15px var(--ui);
+	}
+
+	.label {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--soft);
+	}
+
+	.track {
+		display: block;
+	}
+
+	.fill {
+		display: block;
+		min-width: 2px;
+		height: 14px;
+		border-radius: 0 3px 3px 0;
+		opacity: 0.62;
+
+		&.max {
+			opacity: 1;
+		}
+	}
+
+	b {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		color: var(--strong);
+	}
+
+	.s0 {
+		background: var(--gold);
+	}
+
+	.s1 {
+		background: var(--work);
+	}
+
+	.s2 {
+		background: var(--soft);
+	}
+
+	.s3 {
+		background: var(--call);
+	}
+
+	&.error {
+		display: flex;
+		align-items: center;
+		padding-left: calc(var(--cell) * 2);
+		font: 12.5px var(--ui);
+		color: var(--dim);
+	}
+}
+
+// What a drag marks inside a drawn piece (src/lib/drawnText.ts), in the terminal's selection color.
+::highlight(piece-selection) {
+	background-color: #4a4036;
+	color: inherit;
+}
+
+// The reading pieces of slice 4 redrawn over their rows (src/lib/proseView.ts), as in the rich
+// pieces mockup. A callout, the strip and Estado also take the blank rows around them; with none,
+// they are `tight`. `--row` is the height of a terminal row (src/lib/overlay.ts).
+//
+// An item of the timeline or the seals, and Estado, hold their parts in a box (`.in`) that centers
+// them in the rows they cover: their letters may take fewer lines than the terminal took rows (05/11). It
+// centers by its auto margins, which give way when it is taller, so it never covers the row above.
+.piece-timeline .tl {
+	position: relative;
+	padding-left: calc(var(--cell) * 2);
+
+	&::before {
+		content: '';
+		position: absolute;
+		left: calc(var(--cell) * 2 + 63px);
+		top: 9px;
+		bottom: 9px;
+		width: 1px;
+		background: var(--line-2);
+	}
+}
+
+.piece-timeline .tl-i {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+
+	> .in {
+		display: grid;
+		grid-template-columns: 56px 16px minmax(0, 1fr);
+		align-items: start;
+		margin-block: auto;
+	}
+
+	// The time and the dot stand on the text's first line.
+	time {
+		font-family: var(--mono);
+		font-size: 14.5px;
+		line-height: var(--row);
+		font-variant-numeric: tabular-nums;
+		color: var(--gold);
+	}
+
+	i {
+		position: relative;
+		z-index: 1;
+		justify-self: center;
+		width: 7px;
+		height: 7px;
+		margin-top: calc((var(--row) - 7px) / 2);
+		border-radius: 50%;
+		background: var(--sheet);
+		box-shadow: inset 0 0 0 1.5px var(--soft);
+	}
+
+	&:last-child i {
+		background: var(--done);
+		box-shadow: none;
+	}
+
+	// The terminal's letters, as in a callout's card (16/11).
+	span {
+		min-width: 0;
+		padding-left: 8px;
+		font-family: var(--mono);
+		font-size: 15.5px;
+		letter-spacing: calc(var(--cell) - 0.6em);
+		line-height: var(--row);
+		color: var(--ink);
+	}
+}
+
+.piece-seal .seal-i {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	padding-left: calc(var(--cell) * 2);
+	font-family: var(--mono);
+	font-size: 15.5px;
+	letter-spacing: calc(var(--cell) - 0.6em);
+	line-height: var(--row);
+	color: var(--ink);
+
+	// The seal stands on the text's first line.
+	> .in {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		margin-block: auto;
+	}
+
+	.seal {
+		flex: none;
+		width: 84px;
+		margin-top: calc((var(--row) - 18px) / 2);
+		border: 1px solid currentColor;
+		border-radius: 3px;
+		text-align: center;
+		font-family: var(--ui);
+		font-size: 11px;
+		font-weight: 650;
+		letter-spacing: 0.07em;
+		line-height: 16px;
+		text-transform: uppercase;
+
+		&.feito {
+			color: var(--done);
+		}
+
+		&.aberto {
+			color: var(--gold);
+		}
+
+		&.bloqueado {
+			color: var(--danger);
+		}
+	}
+
+	.text {
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	strong {
+		font-weight: 600;
+		color: var(--strong);
+	}
+}
+
+.piece-strip .strip {
+	display: flex;
+	align-items: center;
+	height: 100%;
+	padding-left: calc(var(--cell) * 2);
+
+	div {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		padding: 0 22px;
+
+		&:first-child {
+			padding-left: 0;
+		}
+
+		& + div {
+			border-left: 1px solid var(--line-2);
+		}
+	}
+
+	b {
+		font-family: var(--read-title);
+		font-size: 42px;
+		line-height: 1;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		color: var(--gold);
+	}
+
+	span {
+		font-family: var(--ui);
+		font-size: 15.5px;
+		color: var(--soft);
+	}
+}
+
+.piece-strip.tight .strip b {
+	font-size: 22px;
+}
+
+// A callout drawn as a card of its owner (16/11, his pick "A, espaçado"): a tint, an edge, an icon and
+// the label in the owner's color; the text in the terminal's letters and ink, as wide as Claude Code
+// printed it (its place, padding, width, top and bottom come from `cardBox` and `fitCard` in
+// src/lib/proseView.ts, so the text box and its math never part), so it breaks where the
+// terminal did. Beside the text (`.side`) the label has a column of its own and the blank rows around
+// the piece are space; with no room beside it (`.top`) the label goes over the text. The body is 15.5
+// px, its tracking making each letter exactly a terminal cell (`--cell`, which the WebGL renderer
+// floors to whole device pixels: 9.5 px at 2x), on 21 px lines: a little under the terminal's row, so
+// the card has padding inside its rows. Contrast on the tints: text 7.5:1 or more,
+// label 4.5:1 or more.
+.piece-callout {
+	.callout {
+		--tone: var(--soft);
+		--tint: rgb(255 255 255 / 0.045);
+		--edge: rgb(255 255 255 / 0.15);
+		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M8 7.4v3.6' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='5' r='.95'/%3E%3C/svg%3E");
+		position: absolute;
+		display: grid;
+		align-items: center;
+		border-radius: 11px;
+		background: var(--tint);
+		box-shadow: inset 0 0 0 1px var(--edge);
+	}
+
+	.attention {
+		--tone: var(--call);
+		--tint: rgb(217 139 95 / 0.15);
+		--edge: rgb(217 139 95 / 0.55);
+		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.2 14.4 13.4H1.6Z' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M8 6.4v3.4' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.6' r='.95'/%3E%3C/svg%3E");
+	}
+
+	.decision {
+		--tone: var(--gold);
+		--tint: rgb(227 201 141 / 0.11);
+		--edge: rgb(227 201 141 / 0.5);
+		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 14.5V8.5M8 8.5 3.5 4M8 8.5l4.5-4.5M3 6.6V3.5h3.1M13 6.6V3.5H9.9'/%3E%3C/svg%3E");
+	}
+
+	.yours {
+		--tone: var(--work);
+		--tint: rgb(147 203 194 / 0.11);
+		--edge: rgb(147 203 194 / 0.5);
+		--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M5.4 8h5M8.4 5.6 10.8 8l-2.4 2.4'/%3E%3C/svg%3E");
+	}
+
+	.side {
+		column-gap: var(--cell);
+
+		.owner {
+			align-self: start;
+			padding-top: 9px;
+		}
+	}
+
+	.top {
+		grid-template-rows: auto minmax(0, auto);
+		align-content: center;
+
+		.owner {
+			padding-top: 7px;
+		}
+
+		.body {
+			padding-top: 3px;
+		}
+	}
+
+	.owner {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		color: var(--tone);
+	}
+
+	.ico {
+		flex: none;
+		width: 15px;
+		height: 15px;
+		background: currentColor;
+		mask: var(--icon) center / contain no-repeat;
+		-webkit-mask: var(--icon) center / contain no-repeat;
+	}
+
+	.lbl {
+		font-family: var(--ui);
+		font-size: 11.5px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		line-height: 1;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.body {
+		min-width: 0;
+		padding-block: 6px;
+	}
+
+	h3 {
+		margin: 0 0 2px;
+		font-family: var(--ui);
+		font-size: 17px;
+		line-height: 21px;
+		font-weight: 650;
+		letter-spacing: -0.005em;
+		color: var(--strong);
+	}
+
+	p {
+		margin: 0;
+		font-family: var(--mono);
+		font-size: 15.5px;
+		letter-spacing: calc(var(--cell) - 0.6em);
+		line-height: 21px;
+		color: var(--ink);
+	}
+
+	p + p {
+		margin-top: 8px;
+	}
+
+	h3 + .cmd,
+	p + .cmd {
+		margin-top: 8px;
+	}
+
+	.cmd + .cmd {
+		margin-top: 6px;
+	}
+
+	strong {
+		font-weight: 700;
+		color: var(--strong);
+	}
+
+	p code {
+		font: inherit;
+		color: var(--strong);
+	}
+
+	.cmd {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 36px;
+		padding: 0 6px 0 12px;
+		border-radius: 6px;
+		background: rgb(0 0 0 / 0.24);
+		font-family: var(--mono);
+		font-size: 14.5px;
+
+		code {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			color: var(--ink);
+		}
+
+		.w-program {
+			color: var(--work);
+		}
+
+		.w-option {
+			color: var(--gold);
+		}
+
+		.w-string {
+			color: var(--done);
+		}
+
+		.w-path {
+			text-decoration: underline;
+			text-decoration-color: rgb(255 255 255 / 0.22);
+			text-underline-offset: 3px;
+		}
+
+		.w-operator {
+			color: var(--dim);
+		}
+	}
+
+	.copy {
+		flex: none;
+		display: flex;
+		align-items: center;
+		height: 24px;
+		padding: 0 9px;
+		border: 0;
+		border-radius: 5px;
+		background: none;
+		box-shadow: inset 0 0 0 1px var(--line-2);
+		font-family: var(--ui);
+		font-size: 12.5px;
+		font-weight: 550;
+		color: var(--soft);
+		cursor: pointer;
+		transition:
+			color 0.14s,
+			background 0.14s;
+
+		&:hover {
+			color: var(--strong);
+			background: rgb(255 255 255 / 0.06);
+		}
+
+		&.done {
+			color: var(--done);
+		}
+	}
+
+	// The terminal's word, shown only while the column is there and the row's argosd hosts a shell
+	// (`.takes`, slice C): hidden, it is out of the row's flex layout, gap included.
+	.copy.take {
+		display: none;
+	}
+
+	.takes & .copy.take {
+		display: flex;
+	}
+
+	// A file's Finder button and its copy button, side by side; the terminal's word too, but only
+	// where it shows: hidden, it leaves copiar where it was.
+	.cmd .copy:not(.take) + .copy,
+	.takes & .cmd .copy.take + .copy {
+		margin-left: -4px;
+	}
+
+	// A card over its height draws its parts closer (fitCard in src/lib/proseView.ts).
+	.snug {
+		.body {
+			padding-block: 1px;
+		}
+
+		&.side .owner {
+			padding-top: 4px;
+		}
+
+		h3 {
+			margin-bottom: 0;
+		}
+
+		p + p,
+		h3 + .cmd,
+		p + .cmd {
+			margin-top: 3px;
+		}
+	}
+
+	.yours .copy:not(.take) {
+		color: var(--work);
+		box-shadow: inset 0 0 0 1px rgb(147 203 194 / 0.5);
+	}
+}
+
+.piece-state .state-line {
+	position: absolute;
+	inset: 8px 0 0 calc(var(--cell) * 2);
+	display: flex;
+	flex-direction: column;
+	padding-block: 4px;
+	border-top: 1px solid var(--line);
+	font-family: var(--ui);
+	font-size: 15px;
+	line-height: var(--row);
+	color: var(--soft);
+
+	// One line of text: the fields go on right after the word and wrap as text does.
+	> .in {
+		margin-block: auto;
+	}
+
+	.k {
+		margin-right: 6px;
+		font-size: 11px;
+		font-weight: 650;
+		letter-spacing: 0.09em;
+		text-transform: uppercase;
+		color: var(--dim);
+	}
+
+	.v {
+		margin-right: 6px;
+		font-weight: 600;
+		color: var(--strong);
+	}
+
+	em {
+		font-style: normal;
+		color: var(--dim);
+	}
+}
+
+.piece-state.tight .state-line {
+	inset: 0 0 0 calc(var(--cell) * 2);
+	padding-block: 0;
+	border-top: 0;
+}

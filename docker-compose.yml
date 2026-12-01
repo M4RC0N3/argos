@@ -1,0 +1,25 @@
+services:
+  frontend:
+    container_name: argos-frontend
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    cpus: "2.0"
+    # make build raises it for the interface build (FRONT_MEM in the Makefile).
+    mem_limit: ${FRONT_MEM:-1g}
+    # One container, no service to talk to: the default bridge saves an address pool
+    # (the daemon on this machine has none left to give a per-project network).
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:5185:5185"
+    volumes:
+      - ./src:/app/src
+      - ./static:/app/static
+      - ./tests:/app/tests
+      - ./build:/app/build
+      - ./package.json:/app/package.json
+      - ./svelte.config.js:/app/svelte.config.js
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+    environment:
+      - NODE_ENV=development

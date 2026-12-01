@@ -1,0 +1,168 @@
+[38;2;215;119;87m ▐[48;2;0;0;0m▛███▛█   [39;49;1mClaude Code [38;2;153;153;153;22mv2.1.318
+[38;2;215;119;87m▝▜[48;2;0;0;0m█████[49m█▀  [38;2;153;153;153mHaiku 4.5 · API Usage Billing
+[38;2;215;119;87m ▝▝   ▝▝   [38;2;153;153;153m/private/tmp/argos-fixtureAQCcrT
+
+
+[48;2;55;55;55m❯ [38;2;255;255;255mfaça o teste[39m                                                                                                
+
+[38;2;78;186;101;49m⏺[m [1mBash[m(printf 'saida %s\n' 1 2 3 4 5 6 7 8)
+[38;2;153;153;153m  ⎿  [msaida 1
+     saida 2
+     saida 3
+     [2m… +5 lines (ctrl+o to expand)
+
+[38;2;78;186;101;22m⏺[m [1mBash[m(printf '%s %s\n' "um texto longo o bastante para passar das cento e dez colunas do terminal"
+      ./pasta/do/arquivo.txt && printf 'fim\n')
+[38;2;153;153;153m  ⎿  [mum texto longo o bastante para passar das cento e dez colunas do terminal ./pasta/do/arquivo.txt
+     fim
+
+[38;2;78;186;101m⏺ [39;1mBash[m(printf 'um\n'
+      printf 'dois\n' --)
+[38;2;153;153;153m  ⎿  [mum
+     dois
+
+[38;2;78;186;101m⏺ [39;1mBash[m(printf 'a\n'
+      printf 'b\n'…)
+[38;2;153;153;153m  ⎿  [ma
+     b
+     c
+     [2m… +2 lines (ctrl+o to expand)
+
+[38;2;78;186;101;22m⏺[m [1mBash[m(printf '%s\n' alfa-bravo-charlie-delta-echo-foxtrot-golf-hotel-india-juliett-kilo-lima-mike-november-os
+      car-papa-quebec-romeo-sierra-tango-uniform-victor-whiskey…)
+[38;2;153;153;153m  ⎿  [malfa-bravo-charlie-delta-echo-foxtrot-golf-hotel-india-juliett-kilo-lima-mike-november-oscar-papa-qu
+     ebec-romeo-sierra-tango-uniform-victor-whiskey-xray-yankee-zulu-alfa-bravo-charlie-delta-echo-foxtro
+     t-golf-hotel-india-juliett-kilo-lima-mike-november
+
+[38;2;78;186;101m⏺[m [1mBash[m(printf '🚀 %s\n' "pronto" --)
+[38;2;153;153;153m  ⎿  [m🚀 pronto
+     🚀 --
+
+[38;2;255;255;255m⏺ [mPrimeiro parágrafo da resposta de teste, longo o bastante para quebrar em mais de uma linha numa largura de
+  cento e dez colunas.
+
+  [2m▎ [1;3mAtenção:[22m um destaque que não pode passar batido, com texto suficiente para ocupar duas linhas no terminal 
+  [2;23m▎ [22;3mde teste.
+
+[m  [2m▎ [22;3msó uma citação
+
+  [m- [feito] a primeira coisa
+  - [aberto] a segunda coisa
+  - [bloqueado] a terceira coisa
+  - [aberto] [1mMerge do PR: [mespera você, com texto bastante para quebrar numa segunda linha do terminal de teste
+    de cento e dez colunas
+  - [1m10:37[m a primeira coisa aconteceu
+  - [1m10:52 [ma segunda, com texto bastante para quebrar numa segunda linha do terminal de teste de cento e dez
+    colunas
+  - [1m29/10[m a terceira, numa data
+  - feito [feito] no meio
+
+  [1m1609[m testes · [1m3,5 s[m de suíte · [1m0[m falhas
+
+  [2mmermaid
+  [mflowchart LR
+    A[Escreve] --> B[Lê as células]
+    B --> C{É peça?}
+    C -- sim --> D[Desenha]
+
+  [36mprintf [31m'ola\n'
+
+  [mmake -C ~/workspace/apps/argos install
+  git push -u origin feat/x && gh [36mpr[m create --fill --base main
+
+  [36mls[m -la /tmp | grep [31m"argos"[m > ~/saida.txt
+
+  [34mdef [33msoma[m(a, b):
+      [34mreturn[m a + b  [32m# "texto"
+
+[m  [38;2;177;185;249mmake test
+
+  [mRode [38;2;177;185;249mmake test [me depois [38;2;177;185;249mgit status [mantes do commit.
+
+  [2m▎ [1;3mPara você:[22m Reiniciar o hub do MCP.
+  [2;23m▎
+  ▎ [38;2;177;185;249;22;3mmake -C ~/workspace/infra/mcp-hub restart
+
+[m  [2m▎[m [1;3mPara você:[22m Mesclar o PR com a ponta conferida.
+[m  [2m▎
+[m  [2m▎[m [38;2;177;185;249;3mgh pr merge 7 --repo exemplo/argos --squash --match-head-commit a1ee79fa9d2c58796aa1490b5450cb885fc63cb6 
+  [39;2;23m▎ [38;2;177;185;249;22;3m&& git -C ~/workspace/apps/argos pull --ff-only
+
+[m  [38;2;177;185;249mgit -C ~/workspace/apps/argos log --oneline -5 --decorate --graph --all --since=yesterday --author=ninguem 
+[m  [38;2;177;185;249m--no-merges
+
+  [39;2m▎[m [1;3mPara você:[22m Conferir o PR antes do merge. Ele já passou no CI.
+  [2;23m▎
+[m  [2m▎[m [38;2;177;185;249;3mgh pr view 9 --repo exemplo/argos --web
+
+[m  [38;2;177;185;249mmake build
+  make install
+
+  [mhttp://localhost:3200/wiki/open?path=/tmp/exemplo/pagina.md
+
+  Veja a página do projeto (http://localhost:3200/wiki/open?path=/tmp/exemplo/projeto.md) antes.
+
+  [2m▎ [1;3mDecisão sua:[22m Fica para amanhã? Recomendo hoje, porque o CI já passou.
+
+  [38;2;177;185;249;23m/tmp/exemplo/uma/pasta/muito/funda/com/um/nome/longo/demais/para/caber/numa/linha/so/do/terminal/de/teste.tx
+[m  [38;2;177;185;249mt
+
+[m  ┌───────┬──────────────────┬───────────────┐
+  │       │       OVH        │    [1mHetzner    [m│
+  ├───────┼──────────────────┼───────────────┤
+  │ Preço │ R$ 40 por mês    │ R$ 30 por mês │
+  ├───────┼──────────────────┼───────────────┤
+  │ Disco │ 80 GB em [38;2;177;185;249m~/dados [m│ 160 GB        │
+  └───────┴──────────────────┴───────────────┘
+
+  ┌────────┬─────────────┬────────────────────────────┐
+  │ Sessão │   Estado    │           Pasta            │
+  ├────────┼─────────────┼────────────────────────────┤
+  │ monca  │ trabalhando │ ~/workspace/apps/monca-app │
+  ├────────┼─────────────┼────────────────────────────┤
+  │ argos  │ esperando   │ ~/workspace/apps/argos     │
+  └────────┴─────────────┴────────────────────────────┘
+
+  ┌────────────────┬───────────────────────────────────────────────┬──────────────────────────────────────┐
+  │     Parte      │                  O que muda                   │               Por quê                │
+  ├────────────────┼───────────────────────────────────────────────┼──────────────────────────────────────┤
+  │                │ a tabela e o gráfico passam a ser lidos nas   │ o Claude Code imprime a moldura com  │
+  │ Reconhecimento │ células do terminal, linha por linha, com a   │ caracteres de caixa e o cabeçalho em │
+  │                │ moldura inteira                               │  negrito                             │
+  ├────────────────┼───────────────────────────────────────────────┼──────────────────────────────────────┤
+  │ Desenho        │ a tabela da leitura por cima das linhas       │ a mesma letra e as mesmas cores da   │
+  │                │                                               │ coluna                               │
+  └────────────────┴───────────────────────────────────────────────┴──────────────────────────────────────┘
+
+  [2mgrafico
+  [mbarras testes · testes por parte
+  interface: 395
+  Rust: 256
+  simulador: 157
+
+  [2mgrafico
+[m  barras h · horas por semana
+  semana 1 · Padaria: 20
+  semana 1 · ZEN: 10
+  semana 2 · Padaria: 18
+  semana 2 · ZEN: 12
+
+  [1mNota [msolta
+
+  [2m▎ [1;3mDecisão sua:[22m Trocar agora ou no fim do mês?
+[m  [2m▎[m [3mRecomendo no fim do mês, porque o custo é igual.
+
+[m  [2m▎[m [1;3mEstado:[22m esperando · frente: teste · próximo: nada · espera: ele · prova: vi
+
+[38;2;153;153;153;23m✻[m [38;2;153;153;153mCrunched for 6s · done 13:35
+
+[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[m❯ [7m 
+[38;2;136;136;136;27m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [38;2;153;153;153m⏸ manual mode on · ? for shortcuts
+[?25l[m[H[J  │                │                                               │ coluna                               │
+  └────────────────┴───────────────────────────────────────────────┴──────────────────────────────────────┘[4;3H[2mgrafico[5;3H[mbarras[Ctestes[C·[Ctestes[Cpor[Cparte[6;3Hinterface:[C395[7;3HRust:[C256[8;3Hsimulador:[C157[10;1H  [2mgrafico
+[m  barras h · horas por semana[12;3Hsemana 1 · Padaria: 20[13;3Hsemana[C1[C·[CZEN:[C10[14;3Hsemana[C2[C·[CPadaria:[C18[15;3Hsemana[C2[C·[CZEN:[C12[17;3H[1mNota[C[msolta[19;1H  [2m▎[C[1;3mDecisão sua:[22m Trocar agora ou no fim do mês?
+[m  [2m▎[m [3mRecomendo no fim do mês, porque o custo é igual.[22;1H[m  [2m▎[m [1;3mEstado:[22m esperando · frente: teste · próximo: nada · espera: ele · prova: vi[24;1H[38;2;153;153;153;23m✻[m [38;2;153;153;153mCrunched for 6s · done 13:35[26;1H[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[m❯ [7m 
+[38;2;136;136;136;27m──────────────────────────────────────────────────────────────────────────────────────────────────────────────[29;3H[38;2;153;153;153m⏸[Cmanual[Cmode[Con[C·[C? for shortcuts[27;3H[m>[?1l[?2004h

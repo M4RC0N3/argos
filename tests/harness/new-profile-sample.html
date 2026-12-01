@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novo perfil, amostra</title>
+<style>
+:root {
+	--void: #171614; --sheet: #2a2825; --raise: #312f2b; --ink: #d4cdbe; --strong: #ede7db;
+	--soft: #a39b8d; --faint: #7d7669; --call: #d98b5f; --danger: #e29a8c;
+	--line-2: rgb(255 255 255 / 0.11);
+	--ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+	--mono: 'JetBrains Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px; background: var(--void); color: var(--ink); font-family: var(--ui); }
+.intro { max-width: 1560px; margin: 0 auto 24px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.intro strong { color: var(--strong); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; align-items: flex-start; }
+.state { width: min(500px, 100%); }
+.state > p { margin: 0 0 10px; font-size: 13px; color: var(--faint); }
+.sheet {
+	padding: 26px 30px 22px; background: var(--raise); color: var(--ink);
+	border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 28px 90px rgb(0 0 0 / 0.5);
+}
+h2 { margin: 0 0 16px; font-size: 23px; font-weight: 600; letter-spacing: -0.01em; color: var(--strong); }
+label.field { display: block; margin: 16px 0 7px; font-size: 13px; font-weight: 600; color: var(--soft); }
+input[type=text] {
+	width: 100%; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--line-2);
+	border-radius: 8px; font-family: var(--mono); font-size: 15px; color: var(--strong);
+}
+input[type=text].bad { border-color: var(--danger); }
+input[type=text]:read-only { color: var(--soft); }
+.folder { display: flex; align-items: center; gap: 16px; }
+.folder input { flex: 1; }
+.word {
+	background: none; border: 0; padding: 2px 0; color: var(--soft); font: inherit;
+	font-size: 13.5px; font-weight: 500; cursor: pointer;
+}
+.more { margin: 6px 0 0; padding: 0; list-style: none; }
+.more li { display: flex; align-items: baseline; gap: 16px; padding: 4px 0 4px 12px; }
+.more .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	font-family: var(--mono); font-size: 14px; color: var(--strong); }
+.hint { margin: 7px 0 0; font-size: 13px; line-height: 1.45; color: var(--soft); }
+.choice { display: flex; gap: 22px; margin: 0 0 9px; }
+.choice label { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: var(--ink); cursor: pointer; }
+.choice input { accent-color: var(--call); margin: 0; }
+.error { min-height: 1.45em; margin: 9px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--danger); }
+footer { display: flex; align-items: center; justify-content: flex-end; gap: 24px; margin-top: 16px; }
+.go { padding: 9px 16px; background: var(--call); border: 0; border-radius: 8px; font-size: 14.5px;
+	font-weight: 600; color: #241d18; cursor: pointer; }
+.go:hover { background: #e49c73; }
+.go:disabled { opacity: 0.4; cursor: default; background: var(--call); }
+.mark { font-size: 13.5px; font-weight: 500; color: var(--faint); }
+</style>
+</head>
+<body>
+<p class="intro"><strong>Amostra do "Novo perfil" (fatia 3, parte D).</strong> Ele abre pelo menu Perfis ou pela última linha da lista dos perfis, com o desenho da Nova sessão. À esquerda, o perfil pronto para criar, numa conta nova. No meio, uma recusa: a pasta já é de outro perfil, e o botão fica apagado até ele mudar um campo. À direita, um caso aceito com aviso: a conta escolhida já é de outro perfil. Os nomes e as pastas são inventados.</p>
+<div class="row">
+	<section class="state">
+		<p>Pronto para criar</p>
+		<div class="sheet">
+			<h2>Novo perfil</h2>
+			<label class="field" for="a-name">Nome</label>
+			<input type="text" id="a-name" value="estudio" spellcheck="false">
+			<p class="hint">Letras minúsculas, números e hífen. É o nome do perfil no trilho e o da pasta da conta.</p>
+			<label class="field" for="a-folder">Pastas</label>
+			<div class="folder">
+				<input type="text" id="a-folder" value="/Users/v/estudio" spellcheck="false">
+				<span class="mark">principal</span>
+				<button type="button" class="word">Escolher…</button>
+			</div>
+			<ul class="more" aria-label="Pastas a mais">
+				<li><span class="path">/Users/v/clientes/lago</span>
+					<button type="button" class="word">tornar principal</button>
+					<button type="button" class="word">tirar</button></li>
+			</ul>
+			<p class="hint">Uma sessão aberta numa destas pastas é deste perfil. A central dele abre na primeira.</p>
+			<label class="field">Conta do Claude Code</label>
+			<div class="choice">
+				<label><input type="radio" name="a-acc" checked> Nova</label>
+				<label><input type="radio" name="a-acc"> Uma que já existe</label>
+			</div>
+			<input type="text" value="/Users/v/.claude-estudio" readonly aria-label="Pasta da conta">
+			<p class="hint">A pasta nasce vazia. A primeira sessão deste perfil pede o /login do Claude Code.</p>
+			<p class="error" role="alert"></p>
+			<footer>
+				<button type="button" class="word">Cancelar</button>
+				<button type="button" class="go">Criar o perfil</button>
+			</footer>
+		</div>
+	</section>
+	<section class="state">
+		<p>Uma recusa, antes de qualquer processo</p>
+		<div class="sheet">
+			<h2>Novo perfil</h2>
+			<label class="field" for="b-name">Nome</label>
+			<input type="text" id="b-name" value="estudio" spellcheck="false">
+			<p class="hint">Letras minúsculas, números e hífen. É o nome do perfil no trilho e o da pasta da conta.</p>
+			<label class="field" for="b-folder">Pastas</label>
+			<div class="folder">
+				<input type="text" id="b-folder" class="bad" value="/Users/v/casa" spellcheck="false">
+				<span class="mark">principal</span>
+				<button type="button" class="word">Escolher…</button>
+			</div>
+			<p class="hint">Uma sessão aberta numa destas pastas é deste perfil. A central dele abre na primeira.</p>
+			<label class="field">Conta do Claude Code</label>
+			<div class="choice">
+				<label><input type="radio" name="b-acc" checked> Nova</label>
+				<label><input type="radio" name="b-acc"> Uma que já existe</label>
+			</div>
+			<input type="text" value="/Users/v/.claude-estudio" readonly aria-label="Pasta da conta">
+			<p class="hint">A pasta nasce vazia. A primeira sessão deste perfil pede o /login do Claude Code.</p>
+			<p class="error" role="alert">A pasta /Users/v/casa já é do perfil casa.</p>
+			<footer>
+				<button type="button" class="word">Cancelar</button>
+				<button type="button" class="go" disabled>Criar o perfil</button>
+			</footer>
+		</div>
+	</section>
+	<section class="state">
+		<p>Aceito, com aviso</p>
+		<div class="sheet">
+			<h2>Novo perfil</h2>
+			<label class="field" for="c-name">Nome</label>
+			<input type="text" id="c-name" value="estudio" spellcheck="false">
+			<p class="hint">Letras minúsculas, números e hífen. É o nome do perfil no trilho e o da pasta da conta.</p>
+			<label class="field" for="c-folder">Pastas</label>
+			<div class="folder">
+				<input type="text" id="c-folder" value="/Users/v/estudio" spellcheck="false">
+				<span class="mark">principal</span>
+				<button type="button" class="word">Escolher…</button>
+			</div>
+			<p class="hint">Uma sessão aberta numa destas pastas é deste perfil. A central dele abre na primeira.</p>
+			<label class="field">Conta do Claude Code</label>
+			<div class="choice">
+				<label><input type="radio" name="c-acc"> Nova</label>
+				<label><input type="radio" name="c-acc" checked> Uma que já existe</label>
+			</div>
+			<div class="folder">
+				<input type="text" value="/Users/v/.claude-casa" spellcheck="false" aria-label="Pasta da conta">
+				<button type="button" class="word">Escolher…</button>
+			</div>
+			<p class="hint">Esta conta também é do perfil casa: os dois dividem memória e regras.</p>
+			<p class="error" role="alert"></p>
+			<footer>
+				<button type="button" class="word">Cancelar</button>
+				<button type="button" class="go">Criar o perfil</button>
+			</footer>
+		</div>
+	</section>
+</div>
+</body>
+</html>

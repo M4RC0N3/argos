@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aba de documento nativa, amostra aprovada (direção B, textos inventados)</title>
+<style>
+@font-face {
+	font-family: 'Newsreader Variable';
+	font-style: normal;
+	font-weight: 200 800;
+	src: url('fonts/newsreader.woff2') format('woff2-variations'),
+		url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+	font-family: 'Newsreader Variable';
+	font-style: italic;
+	font-weight: 200 800;
+	src: url('fonts/newsreader-italic.woff2') format('woff2-variations'),
+		url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2') format('woff2-variations');
+}
+@font-face {
+	font-family: 'JetBrains Mono';
+	src: local('JetBrains Mono'), url('fonts/JetBrainsMono-Regular.ttf');
+}
+:root {
+	--void: #171614; --sheet: #2a2825; --raise: #312f2b; --well: #232120;
+	--ink: #d4cdbe; --strong: #ede7db; --soft: #a39b8d; --faint: #7d7669;
+	--call: #d98b5f; --sea: #7fb3a8; --gold: #e3c98d;
+	--line: rgb(255 255 255 / 0.065); --line-2: rgb(255 255 255 / 0.11);
+	--serif: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+	--ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+	--mono: 'JetBrains Mono', Menlo, monospace;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--void); color: var(--ink); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+body { padding: 28px 20px 56px; }
+
+/* what he reads before the two columns */
+.intro { max-width: 1100px; margin: 0 auto 22px; font-size: 14px; line-height: 1.6; color: var(--soft); }
+.intro p { margin: 0 0 6px; max-width: 76ch; }
+.intro strong { color: var(--strong); font-weight: 600; }
+.pair { max-width: 1100px; margin: 0 auto; display: flex; gap: 28px; justify-content: flex-start; align-items: flex-start; flex-wrap: wrap; }
+.side { width: 530px; }
+.side > h2 { margin: 0 0 8px; font: 500 15px/1.3 var(--ui); color: var(--strong); }
+.side > h2 span { color: var(--soft); font-weight: 400; }
+
+/* the column, as the window draws it: the key, the row of tabs, the tab's own header */
+.column { background: var(--sheet); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+.key { display: flex; gap: 18px; padding: 12px 22px 10px; font-size: 13.5px; color: var(--soft); }
+.tabs { display: flex; align-items: flex-end; height: 40px; padding: 6px 12px 0; background: rgb(0 0 0 / 0.16); box-shadow: inset 0 -1px var(--line); }
+.tab { display: flex; align-items: center; gap: 4px; flex: 0 1 200px; min-width: 104px; height: 34px; padding: 0 6px 0 14px; border-radius: 9px 9px 0 0; font-size: 14px; font-weight: 550; color: var(--soft); }
+.tab.on { color: var(--strong); background: var(--sheet); }
+.tab .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab svg { width: 16px; height: 16px; flex: none; opacity: .7; }
+.head { display: flex; align-items: center; gap: 14px; padding: 9px 22px; font-size: 12.5px; color: var(--faint); border-bottom: 1px solid var(--line); }
+.head .where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head button { all: unset; cursor: pointer; color: var(--soft); font-size: 13px; }
+.head button:hover { color: var(--strong); }
+.head button:focus-visible { outline: 1px solid var(--sea); outline-offset: 3px; border-radius: 3px; }
+
+/* the note */
+.note { padding: 22px 26px 40px; font-size: 15px; line-height: 1.62; }
+.note > :first-child { margin-top: 0; }
+.note h1 { margin: 4px 0 6px; font: 500 30px/1.12 var(--serif); letter-spacing: -0.012em; color: var(--strong); }
+.note .lede { margin: 0 0 22px; color: var(--soft); font-size: 13px; }
+.note h2 { margin: 30px 0 8px; font: 500 21px/1.25 var(--serif); color: var(--strong); }
+.note h3 { margin: 22px 0 6px; font: 600 15px/1.35 var(--ui); color: var(--strong); }
+.note p { margin: 0 0 12px; }
+.note strong { color: var(--strong); font-weight: 600; }
+.note em { font-style: italic; }
+.note code { font: 13px/1 var(--mono); color: var(--strong); background: rgb(255 255 255 / 0.06); padding: 2px 5px; border-radius: 4px; }
+.note ul, .note ol { margin: 0 0 14px; padding-left: 22px; }
+.note li { margin: 3px 0; }
+.note li::marker { color: var(--faint); }
+.note ul ul { margin: 2px 0 4px; }
+
+/* links: to another note in the same tab, to the web out of the window, and one with no note */
+.note a { color: var(--sea); text-decoration: underline; text-decoration-color: rgb(127 179 168 / 0.45); text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }
+.note a:hover { text-decoration-color: var(--sea); }
+.note a.wiki { text-decoration-style: dotted; text-decoration-thickness: 1.5px; }
+.note a.web svg { width: 11px; height: 11px; margin-left: 2px; vertical-align: -1px; }
+.note a.missing { color: var(--faint); text-decoration-style: dashed; text-decoration-color: var(--faint); cursor: help; }
+
+/* a task: an SVG box, never a character */
+.note ul.tasks { list-style: none; padding-left: 2px; }
+.note .tasks li { display: flex; gap: 9px; align-items: baseline; }
+.note .tasks svg { width: 14px; height: 14px; flex: none; transform: translateY(2px); }
+.note .tasks .done { color: var(--soft); text-decoration: line-through; text-decoration-color: rgb(163 155 141 / 0.5); }
+
+/* code: the well, the language and "copiar" as words */
+.note pre { margin: 4px 0 16px; padding: 12px 14px 13px; background: var(--well); border-radius: 8px; overflow-x: auto; }
+.note pre .bar { display: flex; justify-content: space-between; margin: -2px 0 8px; font: 12px/1 var(--ui); color: var(--faint); }
+.note pre .bar button { all: unset; cursor: pointer; color: var(--soft); }
+.note pre code { display: block; padding: 0; background: none; font-size: 13px; line-height: 1.55; color: var(--ink); white-space: pre; }
+.note pre .cmd { color: var(--sea); } .note pre .opt { color: var(--gold); } .note pre .dim { color: var(--faint); }
+
+/* a quote: set in, softer, no line beside it */
+.note blockquote { margin: 0 0 14px; padding: 0 0 0 18px; color: var(--soft); }
+.note blockquote p { margin: 0 0 4px; }
+.note blockquote cite { font-style: normal; font-size: 13px; color: var(--faint); }
+
+/* an Obsidian callout, as the terminal draws a card: tint, icon and label in the owner's color */
+.callout { display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; margin: 6px 0 18px; padding: 12px 14px; border-radius: 8px; }
+.callout svg { width: 16px; height: 16px; margin-top: 3px; }
+.callout .label { font: 600 13.5px/1.6 var(--ui); }
+.callout .body { grid-column: 2; margin: 0; }
+.callout.note-kind { background: rgb(127 179 168 / 0.08); color: var(--ink); }
+.callout.note-kind .label, .callout.note-kind svg { color: var(--sea); }
+.callout.warn { background: rgb(217 139 95 / 0.09); }
+.callout.warn .label, .callout.warn svg { color: var(--call); }
+
+/* a table: hairlines, no boxes */
+.note table { width: 100%; margin: 4px 0 18px; border-collapse: collapse; font-size: 14px; }
+.note th { text-align: left; font-weight: 600; color: var(--strong); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line-2); }
+.note td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+.note td.n, .note th.n { font-variant-numeric: tabular-nums; text-align: right; }
+.note hr { border: 0; height: 1px; background: var(--line-2); margin: 26px 0; }
+
+/* direction B: the body set as a page, in the titles' serif */
+.page .note { font: 17px/1.6 var(--serif); }
+.page .note h3 { font: 600 17px/1.35 var(--serif); }
+.page .note .lede, .page .note table, .page .note .callout .label, .page .note blockquote cite { font-family: var(--ui); }
+.page .note table { font-size: 14px; }
+.page .note blockquote { font-style: italic; }
+
+/* the states below the pair */
+.states { max-width: 1100px; margin: 34px auto 0; display: flex; gap: 28px; justify-content: flex-start; flex-wrap: wrap; }
+.state { width: 530px; }
+.state > h2 { margin: 0 0 8px; font: 500 15px/1.3 var(--ui); color: var(--strong); }
+.state .line { margin: 0; padding: 20px 26px 26px; color: var(--soft); font-size: 14.5px; line-height: 1.55; }
+.state .line button { all: unset; cursor: pointer; display: inline-block; margin-top: 10px; color: var(--sea); font-size: 13.5px; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+	<p><strong>A aba de documento desenhada pela própria janela</strong>, sem a página do duck-os por trás. A nota é inventada e passa por tudo que uma nota de verdade tem: títulos, listas, tarefas, código, citação, destaque, tabela, link para outra nota, link para a web e <code>[[wikilink]]</code>, com um que não acha nota: esse fica apagado, sublinhado em traços, e a dica diz "Nenhuma nota com esse nome".</p>
+	<p>O corpo e os títulos na Newsreader, como uma página de livro: a direção B, escolhida por ele em 28/11, ~22:1x ("pode seguir com o recomendado, o que achar melhor"). Embaixo, como a aba fica quando o arquivo não serve.</p>
+</div>
+
+<div class="pair">
+
+<!-- direction B -->
+<section class="side page">
+	<h2>A nota <span>com o corpo na Newsreader, como uma página</span></h2>
+	<div class="column">
+		<div class="key"><span>Panorama</span><span>Volta</span><span>Pendências</span><span>Terminal</span></div>
+		<div class="tabs">
+			<div class="tab on"><span class="name">Estufa do quintal</span><svg viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+			<div class="tab"><span class="name">canteiro</span><svg viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+		</div>
+		<div class="head">
+			<span class="where">~/oficina/cerebro/projetos/estufa-do-quintal.md</span>
+			<button type="button">Finder</button>
+			<button type="button">Abrir no VS Code</button>
+		</div>
+		<article class="note">
+			<h1>Estufa do quintal</h1>
+			
+			<p>A estufa fica encostada no muro do fundo, onde o sol bate das <strong>8h às 14h</strong>. As mudas saem do <a class="wiki">canteiro</a> quando passam de quatro folhas, e o verniz das tábuas é o <code>marítimo fosco</code>, comprado na <a class="web">feira de sábado<svg viewBox="0 0 12 12"><path d="M4.5 2.5h5v5M9.5 2.5L3 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></a>. <em>Nada de plástico no telhado</em>: esquenta demais em janeiro.</p>
+
+			<h2>O que falta</h2>
+			<ul class="tasks">
+				<li><svg viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="rgb(127 179 168 / 0.2)" stroke="#7fb3a8"/><path d="M4 7.2l2 2 4-4.4" fill="none" stroke="#7fb3a8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="done">Medir o muro e o portão</span></li>
+				<li><svg viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="rgb(127 179 168 / 0.2)" stroke="#7fb3a8"/><path d="M4 7.2l2 2 4-4.4" fill="none" stroke="#7fb3a8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="done">Comprar as tábuas de pinus</span></li>
+				<li><svg viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="none" stroke="#7d7669"/></svg><span>Passar duas demãos de verniz, com um dia entre elas</span></li>
+				<li><svg viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="none" stroke="#7d7669"/></svg><span>Montar as prateleiras, pelo <a>plano das prateleiras</a></span></li>
+			</ul>
+
+			<div class="callout note-kind">
+				<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="5" r=".9" fill="currentColor"/></svg>
+				<span class="label">Lembrete</span>
+				<p class="body">O verniz precisa de dois dias secando antes de qualquer vaso subir na prateleira.</p>
+			</div>
+
+			<h3>Rega</h3>
+			<ol>
+				<li>De manhã, antes do sol chegar ao muro.</li>
+				<li>Só a zona norte nos dias nublados.</li>
+				<li>Nunca nas folhas das <a class="missing" title="Nenhuma nota com esse nome">mudas-de-inverno</a>.</li>
+			</ol>
+
+			<pre><div class="bar"><span>shell</span><button type="button">copiar</button></div><code><span class="cmd">rega</span> <span class="opt">--zona</span> norte <span class="opt">--minutos</span> 12
+<span class="dim"># o timer desliga sozinho</span></code></pre>
+
+			<blockquote>
+				<p>Estufa boa é a que você esquece aberta e nada morre.</p>
+				<cite>Dona Lúcia, a vizinha do lado</cite>
+			</blockquote>
+
+			<table>
+				<thead><tr><th>Planta</th><th>Água</th><th class="n">Sol</th></tr></thead>
+				<tbody>
+					<tr><td>Manjericão</td><td>todo dia</td><td class="n">6 h</td></tr>
+					<tr><td>Tomate-cereja</td><td>dia sim, dia não</td><td class="n">8 h</td></tr>
+					<tr><td>Alecrim</td><td>uma vez por semana</td><td class="n">6 h</td></tr>
+				</tbody>
+			</table>
+
+			<div class="callout warn">
+				<svg viewBox="0 0 16 16"><path d="M8 2.2l6 10.6H2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 6.6v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.3" r=".85" fill="currentColor"/></svg>
+				<span class="label">Atenção</span>
+				<p class="body">A tomada do quintal não tem aterramento; o timer da rega vai na de dentro.</p>
+			</div>
+
+			<hr>
+			<p>Veja também: <a class="wiki">canteiro</a>, <a class="wiki">compostagem</a>.</p>
+		</article>
+	</div>
+</section>
+
+</div>
+
+<div class="states">
+	<section class="state">
+		<h2>Um arquivo que não serve</h2>
+		<div class="column">
+			<div class="tabs"><div class="tab on"><span class="name">diario-2025.md</span><svg viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div></div>
+			<div class="head"><span class="where">~/oficina/notas/diario-2025.md</span><button type="button">Finder</button><button type="button">Abrir no VS Code</button></div>
+			<p class="line">O documento passa de 2 MB.</p>
+		</div>
+	</section>
+</div>
+
+</body>
+</html>

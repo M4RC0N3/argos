@@ -1,0 +1,188 @@
+name: Windows
+
+# The Windows build. Runs on a push to main that changes what goes into the installer, and by
+# hand (gh workflow run windows.yml --ref <branch>) for a branch: an installer build on every push
+# of every branch was most of the Actions bill. The macOS build stays on the Mac.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "daemon/**"
+      - "src-tauri/**"
+      - "src/**"
+      - "plugin/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "package-lock.json"
+      - "svelte.config.js"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "launchd/**"
+      # The line endings of the plist template the core embeds.
+      - ".gitattributes"
+      - "scripts/windows/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Rust on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The stable branch, held at one commit.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      # tauri-build wants the interface folder to exist; the check does not need it built.
+      - name: Interface folder
+        shell: bash
+        run: |
+          mkdir -p build/ui && echo '<!doctype html>' > build/ui/index.html
+          mkdir -p src-tauri/binaries && touch src-tauri/binaries/argosd-x86_64-pc-windows-msvc.exe
+
+      # Every error, not just the first crate's: the port's real size.
+      - name: cargo check
+        shell: bash
+        run: |
+          set +e
+          cargo check --workspace --message-format short 2>&1 | tee check.log
+          status=${PIPESTATUS[0]}
+          cargo check -p argos --features standalone --message-format short 2>&1 | tee -a check.log
+          [ "${PIPESTATUS[0]}" = 0 ] || status=1
+          echo "errors: $(grep -c 'error' check.log)"
+          grep -E 'error|warning: unused' check.log | sed 's/:[0-9]*:[0-9]*:.*//' | sort | uniq -c | sort -rn
+          exit $status
+
+      - name: clippy
+        if: always()
+        run: cargo clippy --workspace --all-targets --exclude argosd -- -D warnings
+
+      # argosd's own tests are written for Unix; on Windows its library and its Windows tests.
+      - name: clippy argosd
+        if: always()
+        run: cargo clippy -p argosd --lib --bins --test windows -- -D warnings
+
+      - name: Core tests
+        if: always()
+        # The profile ids core/tests/no_profile_names.rs looks for: a secret, not a variable, so the
+        # open repository never shows them; without it the test fails and says so.
+        env:
+          ARGOS_PROFILE_IDS: ${{ secrets.ARGOS_PROFILE_IDS }}
+        run: cargo test -p argos-core --no-fail-fast
+
+      - name: argosd tests on Windows
+        if: always()
+        run: cargo test -p argosd --test windows --no-fail-fast
+
+      # A pipe served by another local account, open to everyone: only the client's check refuses
+      # it. The account lives as long as this job; its password is never on a command line.
+      - name: A pipe of another account
+        if: always()
+        shell: pwsh
+        run: |
+          $name = 'argos-outro-teste'
+          $password = [guid]::NewGuid().ToString() + 'Aa1!'
+          $secure = ConvertTo-SecureString $password -AsPlainText -Force
+          New-LocalUser -Name 'argos-outro' -Password $secure -AccountNeverExpires | Out-Null
+          Add-LocalGroupMember -Group 'Users' -Member 'argos-outro'
+          $server = @"
+          `$security = New-Object System.IO.Pipes.PipeSecurity
+          `$everyone = New-Object System.Security.Principal.SecurityIdentifier 'S-1-1-0'
+          `$security.AddAccessRule((New-Object System.IO.Pipes.PipeAccessRule(`$everyone, 'FullControl', 'Allow')))
+          while (`$true) {
+            `$pipe = [System.IO.Pipes.NamedPipeServerStreamAcl]::Create('$name', 'InOut', -1, 'Byte', 'None', 0, 0, `$security)
+            # A client that closes before the server waits leaves the wait an error: the instance
+            # is let go all the same, so the next one listens.
+            try { `$pipe.WaitForConnection(); Start-Sleep -Milliseconds 300 } catch {} finally { `$pipe.Dispose() }
+          }
+          "@
+          # A file the other account can read: a logon's command line holds at most 1024 characters.
+          $script = 'C:\Users\Public\argos-outro-servidor.ps1'
+          Set-Content -Path $script -Value $server -Encoding utf8
+          $credential = New-Object System.Management.Automation.PSCredential('argos-outro', $secure)
+          $other = Start-Process -FilePath (Get-Command pwsh).Source -ArgumentList '-NoProfile', '-File', $script -Credential $credential -WorkingDirectory $env:SystemRoot -PassThru
+          $up = $false
+          foreach ($i in 1..30) {
+            # Listed, never opened: Test-Path opens the pipe and takes its one instance.
+            if ([System.IO.Directory]::GetFiles('\\.\pipe\') -contains "\\.\pipe\$name") { $up = $true; break }
+            Start-Sleep -Seconds 1
+          }
+          if (-not $up) { throw "o servidor da outra conta nao subiu (saiu: $($other.HasExited))" }
+          $env:ARGOS_OTHER_PIPE = "\\.\pipe\$name"
+          cargo test -p argosd --test windows -- --ignored --exact a_pipe_served_by_another_account_of_this_machine_is_refused
+          $status = $LASTEXITCODE
+          Stop-Process -Id $other.Id -Force -ErrorAction SilentlyContinue
+          exit $status
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: check-log
+          path: check.log
+
+  installer:
+    name: Installer and sample
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+
+      - name: Interface
+        run: |
+          npm ci
+          npm run build
+
+      # argosd goes inside the installer, beside the window (bundle.externalBin of
+      # tauri.windows.conf.json, named by the target as Tauri asks).
+      - name: argosd
+        shell: bash
+        run: |
+          cargo build --release -p argosd --features standalone
+          mkdir -p src-tauri/binaries
+          cp target/release/argosd.exe src-tauri/binaries/argosd-x86_64-pc-windows-msvc.exe
+
+      - name: Installer (NSIS)
+        run: npx --yes @tauri-apps/cli@2.12.6 build --bundles nsis --features standalone
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: argos-windows-installer
+          path: target/release/bundle/nsis/*.exe
+
+      - name: Sample
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
+          ./scripts/windows/sample.ps1 -Installer $installer.FullName -Out "$env:RUNNER_TEMP/amostra"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: argos-windows-sample
+          path: ${{ runner.temp }}/amostra

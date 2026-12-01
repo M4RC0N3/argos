@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- make install-daemon fills @ARGOSD@ (the absolute path of ~/.argos/bin/argosd), @LANG@ (the
+     installer's locale), @LOG@, and @REMOTE_RP_ID@ and @REMOTE_ORIGIN@ (the Makefile's REMOTE_*),
+     and writes ~/Library/LaunchAgents/com.melo.argosd.plist. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.melo.argosd</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>@ARGOSD@</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <!-- launchd gives no locale; a session keeps LANG (ENV_KEEP), as iTerm gives it. -->
+        <key>LANG</key>
+        <string>@LANG@</string>
+        <!-- His phone's passkey (option A): what a phone's signature must be of. Not secrets; with
+             either one empty, every remote operation is refused. -->
+        <key>ARGOS_REMOTE_RP_ID</key>
+        <string>@REMOTE_RP_ID@</string>
+        <key>ARGOS_REMOTE_ORIGIN</key>
+        <string>@REMOTE_ORIGIN@</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <!-- The sessions live in it: it comes back whenever it stops. -->
+    <key>KeepAlive</key>
+    <true/>
+    <!-- It hosts his sessions and their shells: with no ProcessType, macOS puts light limits on a
+         LaunchAgent's CPU and I/O, and every process in it runs under them. An app, as iTerm, has none. -->
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <!-- In its own folder (0700): /tmp is emptied by macOS. Events only, never what a session shows. -->
+    <key>StandardErrorPath</key>
+    <string>@LOG@</string>
+</dict>
+</plist>

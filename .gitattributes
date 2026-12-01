@@ -1,0 +1,3 @@
+# The LaunchAgent template goes into argosd (include_str!) and its tests compare lines with "\n":
+# LF on every checkout, the Windows runner included.
+launchd/*.plist.in text eol=lf

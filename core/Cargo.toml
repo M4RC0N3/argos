@@ -1,0 +1,22 @@
+[package]
+name = "argos-core"
+description = "argos rules: how a session is named and born, the registry, state from Janus, and the protocol; no IO"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# WebAuthn ES256 (the phone's passkey, `remote.rs`): P-256 ECDSA and SHA-256, pure Rust.
+base64 = "0.22"
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8"] }
+sha2 = "0.10"
+# The native document tab (`note.rs`): markdown read as events, with no feature that writes HTML.
+pulldown-cmark = { version = "0.13", default-features = false }
+# A heading's id as the duck-os makes it (`note::slug`): NFD, then the accents dropped.
+unicode-normalization = "0.1"
+# A check's note read as the duck-os reads it (`proof.rs`): its patterns lean on lookbehind and
+# backtracking, which `regex` alone has not.
+fancy-regex = { version = "0.20", default-features = false, features = ["unicode", "perf"] }

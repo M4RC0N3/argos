@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["core", "daemon", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Vinicius Melo"]
+license = "Apache-2.0"
+
+# macOS 27 with Command Line Tools 27.0: the `strip -S` that cargo runs by default on release
+# artifacts leaves proc-macro dylibs with a misaligned LINKEDIT string pool, dyld refuses to
+# load them, and rustc reports E0463 "can't find crate" for every proc-macro. No stripping.
+[profile.release]
+strip = false

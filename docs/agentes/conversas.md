@@ -1,0 +1,25 @@
+- As conversas entre perfis passam pelo `argosd` (passo 5 da saída do duck-os, plano `~/workspace/docs/superpowers/plans/2026-11-30-argos-operacao-sem-duckos.md`). As regras são as do duck-os (`backend/app/central/talks.py`), em `core/src/talk.rs`, sem IO. O livro fica em `~/.argos/talks.json` (`0600`, troca atômica por um temporário com o pid). Um arquivo que não lê fica de lado como `talks.json.bad-<unix>`, e o livro novo numera a partir da hora (`Book::starting_at`), para um id do livro velho nunca nomear uma conversa nova, e um que não abre fica onde está e nunca é sobrescrito (`daemon/src/talk_store.rs`). A operação do socket é `talk {by, call}` (`Request::Talk`, `TalkCall`). A resposta leva no `key` a frase que a sessão lê.
+- As cinco ferramentas do `argosd mcp` têm os argumentos das `duck_talk_*`:
+  - `argos_talk_open(para, tipo, assunto, texto)`
+  - `argos_talk_reply(conversa, texto)`
+  - `argos_talks`
+  - `argos_talk_review(mensagem, acao, motivo)`
+  - `argos_talk_decide(conversa, acao, sessao, motivo)`
+- Os ids são do livro, `c<n>` para a conversa e `m<n>` para a mensagem, e nunca são reaproveitados. As que abriram no duck-os seguem lá, e cada moldura nomeia a ferramenta da conversa dela.
+- Quem chama é a sessão do Argos de dentro dela. A conferência é a do `argos_send` (`inside`: `speaks_for` e nenhum worker do Claude Code no caminho). O perfil e o "é a central" saem da linha, nunca do pedido, e quem chama de fora ouve `talk::NOT_INSIDE`. Por isso não há o carimbo assinado do duck-os: nada atravessa HTTP.
+- O `fala_com` de cada perfil vem do `~/.config/perfis/politica.json` (`perfis.<id>.fala_com`), lido a cada chamada. Nunca vem da tabela do Argos: um campo novo no `profiles.json` seria recusado pelo `argosd` antigo, a lição do #246. Um perfil sem a lista não abre conversa. A resposta numa conversa não precisa dela.
+- Uma sessão é de cliente quando a pasta dela, ou uma das pastas a mais, é de um cliente pelo caminho real (`pending::client_of`). Ela não abre, não responde e não encerra, e não recebe uma conversa passada.
+- A lista privada fica em `~/.argos/privado.txt`: um termo por linha, e a linha com `#` é comentário. Cada termo é comparado como o `flat` do duck-os, sem acento, minúsculo, sem caractere de formatação (a categoria Cf inteira, `is_cf`) e dentro da palavra. Sem o arquivo, não há conferência de máquina, e a porta da central segue a mesma. Um arquivo que existe e não lê recusa o que mandaria texto (`talk::PRIVATE_UNREADABLE`), e só o `argos_talks` responde.
+- Uma recusa guarda quem tentou, quando e a regra, nunca o texto.
+- O texto de quem escreveu só vai citado em linhas `> `. As linhas são as do `splitlines` do Python (`split_lines`): `\r\n`, `\r`, `\x0b`, `\x0c`, `\x1c` a `\x1e`, `\x85`, U+2028 e U+2029 também quebram, e nenhuma deixa um pedaço fora da citação (revisão do #251).
+- O `passar` acha a sessão do perfil pela chave, pelo nome ou pelo número do trilho.
+- **Os tetos** contam o dia dele: 20 mensagens por conversa, 60 por par de perfis e 5 conversas abertas por sessão. A mensagem que passa do teto é recusada até a meia-noite, e não há pausa que ele libere, porque o Argos não tem a página `/conversas`. A central de quem escreveu recebe um aviso por dia, por conversa ou por par.
+- **A entrega** (`deliver_talks`, na volta do Janus, logo depois do `deliver_mail`): cada texto é digitado como o recado e o aviso do vigia, numa colagem protegida com o Enter à parte (`talk::typed`). Vai com a linha parada, a caixa vazia e o `mail::ready`, e a marca do último digitado (`Mail::last`) vale para os dois, então a linha recebe um texto por turno, de um ou de outro. O destino é achado na hora (`talk::seat` e `Book::route`):
+  - O que vai a uma central vai à central aberta do perfil naquele momento, e espera enquanto não há nenhuma.
+  - Uma sessão trabalhando, esperando por ele, com pergunta na tela, pausada ou com rascunho espera.
+  - Uma sessão dormindo acorda pela fila das ondas, com o mesmo `WAKE_AGAIN` do recado (`Mail::tried`).
+  - Uma sessão fechada que não dorme, ou que saiu do trilho, devolve o lado à central (`Book::to_central`): a entrega vira a da porta de entrada, ou a "fechou antes de receber" de uma devolvida.
+  - A entrega de uma conversa encerrada sai, menos o aviso do teto.
+  - Nenhuma entrega vence.
+- Uma conversa encerrada há mais de 30 dias sai do livro, com o registro dela (`KEEP_CLOSED`).
+- O log diz só a chamada, a linha e "feito" ou "recusado", "entregue a <n>" e "acorda a linha", nunca o texto.

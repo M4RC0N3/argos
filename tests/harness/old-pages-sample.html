@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mensagens antigas ao rolar, amostra</title>
+<style>
+@font-face {
+	font-family: 'Newsreader Variable';
+	font-style: normal;
+	font-weight: 200 800;
+	src: url('../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2') format('woff2-variations');
+}
+:root {
+	--void: #171614; --sheet: #2a2825; --raise: #312f2b; --ink: #d4cdbe; --strong: #ede7db;
+	--soft: #a39b8d; --faint: #7d7669; --call: #d98b5f; --sea: #7fb3a8;
+	--line-1: rgb(255 255 255 / 0.06); --line-2: rgb(255 255 255 / 0.11);
+	--serif: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+	--ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+	--mono: 'JetBrains Mono', Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px 48px; background: var(--void); color: var(--ink); font-family: var(--ui); }
+.intro { max-width: 900px; margin: 0 auto 20px; font-size: 14px; line-height: 1.55; color: var(--soft); }
+.intro strong { color: var(--strong); font-weight: 600; }
+.intro code { font-family: var(--mono); font-size: 13px; color: var(--strong); }
+
+.pane { max-width: 900px; margin: 0 auto; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: var(--sheet); }
+.term { height: 560px; overflow-y: auto; padding: 14px 22px 18px; font: 15.5px/1.4 var(--mono); color: var(--ink); overscroll-behavior: contain; }
+.term .l { white-space: pre; min-height: 1.4em; }
+.term .dim { color: var(--faint); }
+.term .you { color: var(--strong); }
+
+/* the band of old pages: prose, never terminal lines */
+.page { margin: 0 0 4px; padding: 16px 18px 10px; background: var(--raise); border-radius: 10px; font-family: var(--ui); }
+.page + .page { margin-top: 10px; }
+.page .head { display: flex; gap: 12px; align-items: baseline; margin: 0 0 12px; font-size: 12.5px; color: var(--faint); }
+.page .head b { font: 500 16px/1.2 var(--serif); color: var(--strong); letter-spacing: -0.005em; }
+.turn { margin: 0 0 14px; }
+.turn .who { margin: 0 0 3px; font-size: 12px; color: var(--faint); }
+.turn.him .who { color: var(--sea); }
+.turn p { margin: 0; font-size: 14.5px; line-height: 1.55; }
+.turn.him p { color: var(--strong); }
+.turn code { font-family: var(--mono); font-size: 13.5px; color: var(--strong); }
+.gone { margin: 8px 0; padding: 10px 14px; border: 1px dashed var(--line-2); border-radius: 10px; font-size: 13px; color: var(--faint); font-family: var(--ui); }
+.edge { margin: 14px 0 12px; display: flex; align-items: center; gap: 12px; font: 12.5px var(--ui); color: var(--faint); }
+.edge::before, .edge::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
+.loading { padding: 10px 0 14px; text-align: center; font: 13px var(--ui); color: var(--faint); }
+
+.meter { display: flex; gap: 20px; padding: 10px 22px; border-top: 1px solid var(--line-1); font-size: 12.5px; color: var(--faint); }
+.meter b { color: var(--strong); font-weight: 600; }
+</style>
+</head>
+<body>
+<p class="intro"><strong>Amostra das mensagens antigas ao rolar</strong>, como num chat. O terminal da sessão guarda só as 200 linhas mais novas (argos #155). Role para cima até o topo delas: a janela pede ao Argos uma página de mensagens antigas da conversa e a desenha acima do terminal, como texto, nunca como linhas do terminal. Cada página são alguns turnos, o seu pedido e a resposta. Ficam até 3 páginas na memória da janela. A quarta solta a mais nova lá embaixo, que volta se você rolar até ela, e rolar de volta ao terminal solta todas. Os textos e as datas são inventados; a fonte das páginas é a sua decisão (pedido 19e4b420), e esta amostra não depende dela.</p>
+
+<div class="pane">
+	<div class="term" id="term"></div>
+	<div class="meter"><span>Páginas na memória da janela: <b id="live">0</b> de 3</span><span>Linhas do terminal: <b>200</b></span><span id="note"></span></div>
+</div>
+
+<script>
+// Invented conversation, eight pages of four turns, the newest page first.
+const TOPICS = [
+	['o teste do cadastro de canteiros', 'O teste de cadastro passou depois de trocar a data fixa por uma data relativa. A suíte inteira ficou verde no nó.'],
+	['a tela de colheita', 'A tela de colheita agora agrupa por semana. Deixei a amostra com três semanas inventadas para você ver antes do resto.'],
+	['o aviso de rega', 'O aviso de rega sai às 7h e às 18h. Ele só vai quando o sensor diz menos de 30% de umidade.'],
+	['a exportação em planilha', 'A exportação leva as colunas que você pediu, na ordem do painel. O arquivo sai em UTF-8 com o separador ponto e vírgula.'],
+	['o login por e-mail', 'O link do login vale 15 minutos e uma vez só. O segundo clique mostra a frase de link vencido.'],
+	['a migração do banco', 'A migração cria a tabela de canteiros com cópia antes. O ensaio no banco de teste levou 2 s.'],
+	['o ícone do app', 'Desenhei três direções do ícone. A segunda é a que lê melhor em 16 px.'],
+	['o primeiro esboço', 'Montei o esboço com a lista de canteiros e a tela de um canteiro. Nada está ligado ao banco ainda.'],
+];
+const ASKS = ['Como ficou ', 'Me mostra ', 'Pode seguir com ', 'O que falta em '];
+const pages = TOPICS.map((t, i) => ({
+	n: i + 1,
+	when: `${24 - Math.floor(i / 3)}/11 ${String(17 - (i % 3) * 3).padStart(2, '0')}:${String(40 - i * 4).padStart(2, '0')}`,
+	turns: [0, 1].flatMap((k) => [
+		{ him: true, text: `${ASKS[(i + k) % 4]}${t[0]}?` },
+		{ him: false, text: k === 0 ? t[1] : `Feito. Ficou registrado na mesa, e o próximo passo é ${TOPICS[(i + 1) % 8][0]}.` },
+	]),
+}));
+
+const term = document.getElementById('term');
+const live = document.getElementById('live');
+const note = document.getElementById('note');
+const MAX = 3;
+let busy = false;
+
+function pageEl(p) {
+	const el = document.createElement('section');
+	el.className = 'page';
+	el.dataset.page = p.n;
+	el.innerHTML = `<div class="head"><b>Mensagens antigas, página ${p.n}</b><span>${p.when} · ${p.turns.length} turnos</span></div>`
+		+ p.turns.map((t) => `<div class="turn ${t.him ? 'him' : ''}"><p class="who">${t.him ? 'você' : 'a sessão'}</p><p>${t.text}</p></div>`).join('');
+	return el;
+}
+function goneEl(n) {
+	const el = document.createElement('div');
+	el.className = 'gone';
+	el.dataset.gone = n;
+	el.textContent = `A página ${n} saiu da memória da janela. Ela volta quando você rolar até aqui.`;
+	return el;
+}
+
+// The 200 lines the terminal keeps, as Claude Code draws them (abridged).
+const edge = document.createElement('div');
+edge.className = 'edge';
+edge.textContent = 'o topo das 200 linhas do terminal';
+const lines = document.createElement('div');
+for (let i = 0; i < 60; i++) {
+	const l = document.createElement('div');
+	l.className = 'l' + (i % 9 === 0 ? ' you' : i % 4 === 0 ? ' dim' : '');
+	l.textContent = i % 9 === 0 ? `> Pode seguir com a parte ${i / 9 + 1} do painel?` : i % 4 === 0 ? '  ⎿  Read 42 lines' : `⏺ Linha ${i + 141} da resposta, desenhada pelo Claude Code.`;
+	lines.appendChild(l);
+}
+term.append(edge, lines);
+term.scrollTop = term.scrollHeight;
+
+function show() {
+	live.textContent = term.querySelectorAll('.page').length;
+}
+
+// Prepend above the viewport and keep what he is reading in place.
+function above(el, anchor) {
+	const before = term.scrollHeight;
+	term.insertBefore(el, anchor);
+	term.scrollTop += term.scrollHeight - before;
+}
+// Take out above the viewport and keep what he is reading in place.
+function takeAbove(el) {
+	const h = el.offsetHeight + parseFloat(getComputedStyle(el).marginTop || 0) + parseFloat(getComputedStyle(el).marginBottom || 0);
+	el.remove();
+	term.scrollTop -= h;
+}
+
+// The next older page is one past the oldest in the band, live or gone.
+function nextOlder() {
+	const ns = [...term.querySelectorAll('[data-page],[data-gone]')].map((e) => +(e.dataset.page || e.dataset.gone));
+	return (ns.length ? Math.max(...ns) : 0) + 1;
+}
+
+function loadOlder() {
+	const next = nextOlder();
+	if (next > pages.length) { note.textContent = 'O começo da conversa.'; return; }
+	busy = true;
+	const wait = document.createElement('div');
+	wait.className = 'loading';
+	wait.textContent = 'Carregando mensagens antigas…';
+	above(wait, term.firstChild);
+	setTimeout(() => {
+		takeAbove(wait);
+		above(pageEl(pages[next - 1]), term.firstChild);
+		const all = [...term.querySelectorAll('.page')];
+		if (all.length > MAX) {
+			// the newest live page, lowest in the band and far below the viewport, leaves the memory
+			const low = all.pop();
+			low.replaceWith(goneEl(+low.dataset.page));
+		}
+		note.textContent = '';
+		busy = false;
+		show();
+	}, 350);
+}
+
+// A page that left comes back when he scrolls to it; the live page farthest from it leaves instead.
+const watch = new IntersectionObserver((seen) => {
+	for (const s of seen) {
+		if (!s.isIntersecting || busy || !s.target.isConnected) continue;
+		const back = pageEl(pages[+s.target.dataset.gone - 1]);
+		const before = term.scrollHeight;
+		const wasAbove = s.target.getBoundingClientRect().top < term.getBoundingClientRect().top + 40;
+		s.target.replaceWith(back);
+		if (wasAbove) term.scrollTop += term.scrollHeight - before;
+		const all = [...term.querySelectorAll('.page')];
+		if (all.length > MAX) {
+			const far = all.indexOf(back) === 0 ? all[all.length - 1] : all[0];
+			const farAbove = far === all[0];
+			const h0 = term.scrollHeight;
+			far.replaceWith(goneEl(+far.dataset.page));
+			if (farAbove) term.scrollTop -= h0 - term.scrollHeight;
+		}
+		show();
+	}
+}, { root: term });
+new MutationObserver(() => term.querySelectorAll('[data-gone]').forEach((g) => watch.observe(g))).observe(term, { childList: true });
+
+term.addEventListener('wheel', (e) => {
+	if (e.deltaY < 0 && term.scrollTop <= 0 && !busy && !term.firstElementChild?.dataset.gone) loadOlder();
+}, { passive: true });
+term.addEventListener('scroll', () => {
+	if (term.scrollTop <= 0 && !busy && !term.querySelector('.page, [data-gone]')) loadOlder();
+	// back in the terminal's lines, with the whole band above the viewport: every page leaves the memory
+	const band = [...term.querySelectorAll('.page, [data-gone]')];
+	if (band.length && edge.getBoundingClientRect().bottom < term.getBoundingClientRect().top) {
+		for (const el of band.reverse()) takeAbove(el);
+		note.textContent = 'De volta ao terminal: as páginas saíram da memória.';
+		show();
+	}
+});
+</script>
+</body>
+</html>

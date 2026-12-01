@@ -1,0 +1,16 @@
+Argos
+Copyright 2026 Vinicius Melo
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The app bundles these fonts, each under the SIL Open Font License, Version 1.1
+(https://openfontlicense.org), through the Fontsource packages:
+
+- Newsreader, by Production Type (@fontsource-variable/newsreader)
+- Literata, by TypeTogether (@fontsource-variable/literata)
+
+The license text of each font ships in its package under node_modules/. The fonts
+are not modified and are not sold by themselves.
+
+Every other third-party component keeps its own license: the Rust crates are listed
+in Cargo.lock and the npm packages in package-lock.json, each with its license.

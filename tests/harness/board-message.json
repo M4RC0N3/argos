@@ -1,0 +1,64 @@
+{
+  "kind": "board",
+  "profile": "perfil-teste",
+  "board": {
+    "sectors": [
+      {
+        "id": "loja",
+        "label": "A loja",
+        "by": "loja-chefe",
+        "age": "há 2 h",
+        "fronts": [
+          {
+            "id": "vitrine",
+            "title": "A vitrine nova",
+            "at": "A vitrine está pronta e espera o ok para entrar no ar.",
+            "moved": ["A revisão do vitrine #21 passou às 10:00.", "As fotos novas subiram às 11:30."],
+            "next": "Juntar o #21 e conferir a página no ar.",
+            "his": [
+              { "text": "Juntar o vitrine #21.", "id": "a1b2c3d4", "open": true },
+              { "text": "Escolher a cor do botão.", "id": "a9b8c7d6", "open": false }
+            ],
+            "sessions": [
+              { "name": "site-novo", "place": "open", "line": { "word": "esperando", "front": null, "next": null, "wait": "ele", "age": "há 2 h" } }
+            ],
+            "numbers": [
+              { "value": "R$ 12,50", "label": "gasto hoje", "source": "o painel inventado", "read": "29/11 13:21" },
+              { "value": "3 contas", "label": "do anúncio hoje", "source": "o painel inventado", "read": "29/11 13:21" }
+            ]
+          },
+          {
+            "id": "app-store",
+            "title": "A loja na App Store",
+            "at": "O envio espera a revisão da Apple, sem sessão aberta.",
+            "moved": [],
+            "next": "Ler a resposta da revisão amanhã às 09:00.",
+            "his": [],
+            "sessions": [],
+            "numbers": []
+          }
+        ]
+      },
+      {
+        "id": "horta",
+        "label": "A horta",
+        "by": "central",
+        "age": "há 20 min",
+        "fronts": [
+          {
+            "id": "chaves",
+            "title": "As chaves da horta",
+            "at": "A troca das chaves anda sozinha e acaba hoje.",
+            "moved": ["Duas das três chaves foram trocadas."],
+            "next": "Trocar a terceira chave às 18:00.",
+            "his": [],
+            "sessions": [
+              { "name": "jardim", "place": "open", "line": { "word": "andando", "front": null, "next": null, "wait": null, "age": "há 5 min" } }
+            ],
+            "numbers": []
+          }
+        ]
+      }
+    ]
+  }
+}
