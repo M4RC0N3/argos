@@ -51,6 +51,8 @@ export interface SessionView {
 	paused?: 'frozen' | 'closed' | null;
 	/** The id of the group its folder is in (`groups`); absent outside every group and from an argosd before them. */
 	group?: string | null;
+	/** The title Claude Code gave the conversation of a row born with no name, shown in place of the name; absent for a row he named. */
+	title?: string | null;
 }
 
 /** A group of the rail: a folder with a label, in a profile (`argos_core::groups::Group`). */

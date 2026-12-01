@@ -305,3 +305,6 @@ export function whereLine(cwd: string, folders: string[] | undefined, home: stri
 	const last = more.pop();
 	return `${own}, com ${more.length ? `${more.join(', ')} e ${last}` : last}`;
 }
+
+/** The words a row shows: the title Claude Code gave its conversation (a group's "+"), or its name. */
+export const shownName = (s: Pick<SessionView, 'name' | 'title'>): string => s.title || s.name;

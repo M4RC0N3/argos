@@ -72,3 +72,12 @@ describe('groupLabel', () => {
 		expect(groupLabel('/w/rumo/garcomia-core/')).toBe('garcomia-core');
 	});
 });
+
+describe('shownName', () => {
+	it('is the title Claude Code gave the conversation, or the name', async () => {
+		const { shownName } = await import('../src/lib/rail');
+		expect(shownName(row('loja', { title: 'Login no Safari' }))).toBe('Login no Safari');
+		expect(shownName(row('loja'))).toBe('loja');
+		expect(shownName(row('loja', { title: null }))).toBe('loja');
+	});
+});

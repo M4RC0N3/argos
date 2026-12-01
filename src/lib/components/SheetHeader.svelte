@@ -4,7 +4,7 @@
 	// (ColumnTabs). The window is dragged by it.
 	import { keyName, standalone, systemFrame } from '$lib/platform';
 	import { LENSES } from '$lib/column';
-	import { paneState, rowActions, stateOf, waitingLine, whereLine, type RowAction } from '$lib/rail';
+	import { paneState, rowActions, shownName, stateOf, waitingLine, whereLine, type RowAction } from '$lib/rail';
 	import type { Lens, View } from '$lib/tabs';
 	import type { SessionView } from '$lib/types';
 
@@ -58,7 +58,7 @@
 		<span class="waits">{waitingLine(waiting)}</span>
 	{/if}
 	{#if session}
-		<h1 class="name">{session.name}</h1>
+		<h1 class="name" title={session.title ? session.name : undefined}>{shownName(session)}</h1>
 		<span class="where" title={[session.cwd, ...(session.folders ?? [])].join('\n')}
 			>{whereLine(session.cwd, session.folders, home)}</span
 		>

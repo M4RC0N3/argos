@@ -345,15 +345,15 @@ describe('the sessions store', () => {
 		]);
 	});
 
-	test('a group\'s "+" opens a session in its folder, working in its other folders too', async () => {
+	test('a group\'s "+" opens a session in its folder, in its other folders too, waiting for its title', async () => {
 		const { store, asked, replies } = started();
 		replies.push({ error: null, key: 'k5' }, { error: null, key: 'k6' });
 		const loja = { id: 'g1', profile: 'workspace', label: 'Loja', folder: '/Users/v/loja' };
 		expect(await store.createIn(loja, '/Users/v')).toBeNull();
 		await store.createIn({ ...loja, folders: ['/Users/v/api'] }, '/Users/v');
 		expect(asked).toEqual([
-			{ op: 'create', name: 'loja', cwd: '/Users/v/loja' },
-			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', folders: ['/Users/v/api'] }
+			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', auto_title: true },
+			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', folders: ['/Users/v/api'], auto_title: true }
 		]);
 	});
 

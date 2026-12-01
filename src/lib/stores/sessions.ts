@@ -209,7 +209,7 @@ export interface SessionsStore extends Readable<SessionsState> {
 	groupEdit(group: string, label: string, folders: string[]): Promise<string | null>;
 	/** Takes the group away; its sessions stay. */
 	groupRemove(group: string): Promise<string | null>;
-	/** A group's "+": a new session born at once in its folder, working in its other folders too, with the first free name it suggests. */
+	/** A group's "+": a new session born at once in its folder, working in its other folders too, with the first free name it suggests. It waits for the title Claude Code gives it from the first prompt (`auto_title`). */
 	createIn(group: Group, home: string): Promise<string | null>;
 	/** He put it back: the refusal's phrase, or null. */
 	pendingRestore(id: string): Promise<string | null>;
@@ -503,14 +503,21 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		state.update((s) => ({ ...s, keysLost: key }));
 	}
 
-	async function create(name: string, cwd: string, resume?: string, folders: string[] = []): Promise<string | null> {
+	async function create(
+		name: string,
+		cwd: string,
+		resume?: string,
+		folders: string[] = [],
+		autoTitle = false
+	): Promise<string | null> {
 		// Each field goes only when it says something: the line without them is the one of before.
 		const reply = await t.request({
 			op: 'create',
 			name,
 			cwd,
 			...(resume ? { resume } : {}),
-			...(folders.length ? { folders } : {})
+			...(folders.length ? { folders } : {}),
+			...(autoTitle ? { auto_title: true } : {})
 		});
 		if (!reply.error && reply.key) select(reply.key);
 		return reply.error;
@@ -646,7 +653,9 @@ export function createSessionsStore(t: Transport): SessionsStore {
 			ask({ op: 'group_create', profile, label, folder, ...(folders.length ? { folders } : {}) }),
 		groupEdit: (group, label, folders) => ask({ op: 'group_edit', group, label, folders }),
 		groupRemove: (group) => ask({ op: 'group_remove', group }),
-		createIn: (group, home) => create(provisionalName(group, get(state).sessions, home), group.folder, undefined, group.folders ?? []),
+		// Born with no name: Claude Code titles it from the first prompt, and the row takes that title.
+		createIn: (group, home) =>
+			create(provisionalName(group, get(state).sessions, home), group.folder, undefined, group.folders ?? [], true),
 		pendingRestore: (id) => ask({ op: 'pending_restore', item: id }),
 		pendingClear: (ids) => ask({ op: 'pending_clear', items: ids }),
 		// The window's socket client puts in its connection's nonce, as for the column terminal.

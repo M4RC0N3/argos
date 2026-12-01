@@ -27,6 +27,7 @@
 		profileLabel,
 		railRows,
 		resumableCount,
+		shownName,
 		stateOf,
 		waitingCount,
 		waitingLine
@@ -556,7 +557,7 @@
 					onlostpointercapture={lose}
 				>
 					<i class="dot {state.tone}" aria-hidden="true"></i>
-					<span class="name">{s.name}</span>
+					<span class="name" title={s.title ? s.name : undefined}>{shownName(s)}</span>
 					{#if key}<kbd>{key}</kbd>{/if}
 					<span class="why"><span>{state.text}</span></span>
 				</button>
