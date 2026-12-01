@@ -202,6 +202,7 @@ fn client_delivers_events_in_order() {
             sessions: vec![],
             outside: vec![],
             profiles: vec![],
+            groups: vec![],
         },
         output("YQ=="),
         output("Yg=="),
@@ -539,6 +540,7 @@ fn supervisor_reconnects_after_server_restart() {
             sessions: vec![],
             outside: vec![],
             profiles: vec![],
+            groups: vec![],
         });
         hung_up.recv().unwrap();
         drop(peer);

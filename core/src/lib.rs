@@ -16,6 +16,7 @@ pub mod drain;
 pub mod drop;
 pub mod end;
 pub mod front;
+pub mod groups;
 pub mod history;
 pub mod input_box;
 pub mod install;

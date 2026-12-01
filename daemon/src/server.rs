@@ -214,6 +214,9 @@ pub(crate) struct Inner {
     /// Who owns each front (`fronts.json`), and whether the file may be written.
     pub(crate) fronts: argos_core::front::Fronts,
     pub(crate) fronts_writable: bool,
+    /// The groups of the rail (`groups.json`), and whether the file may be written.
+    pub(crate) groups: argos_core::groups::Groups,
+    pub(crate) groups_writable: bool,
     /// The board of the fronts (`board.json`), and whether the file may be written.
     pub(crate) board: argos_core::board::Board,
     pub(crate) board_writable: bool,
@@ -273,6 +276,7 @@ pub async fn serve(
     let mut listener = transport::listen(listener)?;
     let (pending, pending_writable) = pending_store::load(&paths.home, now());
     let (fronts, fronts_writable) = crate::front_store::load(&paths.home, now());
+    let (groups, groups_writable) = crate::groups_store::load(&paths.home, now());
     let (board, board_writable) = crate::board_store::load(&paths.home, now());
     let sleep = crate::sleep::Sleep::load(&paths.home, now());
     let remote = crate::remote_store::Remote::load(&paths.home, now());
@@ -311,6 +315,8 @@ pub async fn serve(
             answers: HashMap::new(),
             fronts,
             fronts_writable,
+            groups,
+            groups_writable,
             board,
             board_writable,
             company_good: None,
@@ -766,6 +772,32 @@ impl Daemon {
                 let result =
                     self.profile_create(client, asked, &profile, rotulo, &pastas, conta.as_deref());
                 client.reply(id, result.map(|()| None));
+            }
+            Request::GroupCreate {
+                profile,
+                label,
+                folder,
+                nonce,
+            } => {
+                let asked = Credentials { fd, nonce: &nonce };
+                let result = self.group_create(client, asked, &profile, &label, &folder);
+                client.reply(id, result.map(|()| None));
+            }
+            Request::GroupRename {
+                group,
+                label,
+                nonce,
+            } => {
+                let asked = Credentials { fd, nonce: &nonce };
+                client.reply(
+                    id,
+                    self.group_rename(client, asked, &group, &label)
+                        .map(|()| None),
+                );
+            }
+            Request::GroupRemove { group, nonce } => {
+                let asked = Credentials { fd, nonce: &nonce };
+                client.reply(id, self.group_remove(client, asked, &group).map(|()| None));
             }
             Request::CompanyPower {
                 profile,
@@ -1419,6 +1451,7 @@ impl Daemon {
                     views
                 })
                 .unwrap_or_default(),
+            groups: inner.groups.groups.clone(),
         })
         .into()
     }
@@ -1634,6 +1667,10 @@ impl Daemon {
                             .and_then(|id| inner.conversations.get(id).copied()),
                     ),
                     paused: inner.paused_as(&r.key, open),
+                    group: inner
+                        .groups
+                        .of(&r.cwd, table.of(&r.cwd))
+                        .map(|g| g.id.clone()),
                 }
             })
             .collect()
@@ -1717,6 +1754,8 @@ pub(crate) mod tests {
                 answers: HashMap::new(),
                 fronts: argos_core::front::Fronts::default(),
                 fronts_writable: false,
+                groups: Default::default(),
+                groups_writable: false,
                 board: argos_core::board::Board::default(),
                 board_writable: false,
                 company_good: None,

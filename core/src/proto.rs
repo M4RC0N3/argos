@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::groups::Group;
 use crate::janus::{Activity, Host};
 use crate::pending::{Item, Seen};
 pub use crate::profile::ProfileView;
@@ -338,6 +339,29 @@ pub enum Request {
         #[serde(default)]
         nonce: String,
     },
+    /// "Novo grupo": a folder with a label in `profile`, whose sessions the rail shows together.
+    /// Only the window's, with this connection's nonce.
+    GroupCreate {
+        profile: String,
+        label: String,
+        folder: String,
+        #[serde(default)]
+        nonce: String,
+    },
+    /// A group's new label. The window only.
+    GroupRename {
+        /// The group's id; `id` is the line's.
+        group: String,
+        label: String,
+        #[serde(default)]
+        nonce: String,
+    },
+    /// Takes a group away; its sessions stay. The window only.
+    GroupRemove {
+        group: String,
+        #[serde(default)]
+        nonce: String,
+    },
     /// The session `key` was just opened by `by` (`argos_open`): it becomes a task of the post `by`
     /// holds, or of the post `by` is a task of; of none, it stays on the bench. Any client.
     CompanyHang {
@@ -565,6 +589,10 @@ pub enum Message {
         outside: Vec<OutsideView>,
         #[serde(default)]
         profiles: Vec<ProfileView>,
+        /// The groups of every profile (`groups`); left out when there is none, so the line is
+        /// the one a window from before reads.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        groups: Vec<Group>,
     },
     Screen {
         key: String,
@@ -793,6 +821,10 @@ pub struct SessionView {
     /// In the pause that holds, frozen or closed by it (`pause`); none from an argosd before it.
     #[serde(default)]
     pub paused: Option<PausedAs>,
+    /// The id of the group its folder is in (`groups::Groups::of`); none outside every group and
+    /// from an argosd before the groups.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 /// A session's column terminal as the rail knows it: whether its shell is alive and whether it
@@ -1106,6 +1138,7 @@ mod tests {
             mail: 0,
             empty: false,
             paused: None,
+            group: None,
         };
         // With no input the field is there, null: a session without it is one from an argosd that
         // does not say, which nothing may type into.
@@ -1138,6 +1171,7 @@ mod tests {
                 account: None,
                 pending: None,
             }],
+            groups: vec![],
         });
         assert!(json.contains(r#""profile":"estudio""#), "{json}");
         assert!(
@@ -1160,6 +1194,51 @@ mod tests {
             reply,
             "{\"kind\":\"reply\",\"id\":7,\"error\":null,\"key\":\"k\"}\n"
         );
+    }
+
+    #[test]
+    fn the_groups_travel_only_when_there_are_some() {
+        let line = decode_client(
+            r#"{"id":3,"op":"group_create","profile":"rumo","label":"Garçom","folder":"/w/g","nonce":"n"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            line.request,
+            Request::GroupCreate {
+                profile: "rumo".into(),
+                label: "Garçom".into(),
+                folder: "/w/g".into(),
+                nonce: "n".into(),
+            }
+        );
+        let none = encode(&Message::Sessions {
+            sessions: vec![],
+            outside: vec![],
+            profiles: vec![],
+            groups: vec![],
+        });
+        assert!(!none.contains("groups"), "{none}");
+        let some = encode(&Message::Sessions {
+            sessions: vec![],
+            outside: vec![],
+            profiles: vec![],
+            groups: vec![Group {
+                id: "g1".into(),
+                profile: "rumo".into(),
+                label: "Garçom".into(),
+                folder: "/w/g".into(),
+            }],
+        });
+        assert!(
+            some.contains(
+                r#""groups":[{"id":"g1","profile":"rumo","label":"Garçom","folder":"/w/g"}]"#
+            ),
+            "{some}"
+        );
+        // A line from before the groups reads with none.
+        let old: Message =
+            serde_json::from_str(r#"{"kind":"sessions","sessions":[],"outside":[]}"#).unwrap();
+        assert!(matches!(old, Message::Sessions { groups, .. } if groups.is_empty()));
     }
 
     #[test]

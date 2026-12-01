@@ -230,6 +230,7 @@ fn view(asleep: bool) -> SessionView {
         mail: 0,
         empty: false,
         paused: None,
+        group: None,
     }
 }
 

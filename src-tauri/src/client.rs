@@ -197,6 +197,9 @@ impl Client {
             | Request::ConfirmAnswer { nonce, .. }
             | Request::RemoteKeyRemove { nonce, .. }
             | Request::ProfileCreate { nonce, .. }
+            | Request::GroupCreate { nonce, .. }
+            | Request::GroupRename { nonce, .. }
+            | Request::GroupRemove { nonce, .. }
             | Request::Asks { nonce, .. }
             | Request::Pages { nonce, .. }
             | Request::Pause { nonce }

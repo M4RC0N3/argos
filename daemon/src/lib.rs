@@ -14,6 +14,7 @@ mod confirm_store;
 mod drain;
 mod front_store;
 mod gh;
+mod groups_store;
 mod janus_watch;
 mod jobs;
 #[cfg(target_os = "macos")]
