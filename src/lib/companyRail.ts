@@ -1,9 +1,9 @@
-import type { SessionView } from './types';
+import type { Group, SessionView } from './types';
 
 export interface PostView { name: string; label: string; role: string; holder: string | null; tasks: string[] }
 export interface SectorView { id: string; label: string; sessions: number; waiting: number; stuck: number; to_hire: number; posts: PostView[] }
 export interface CompanyView { sectors: SectorView[]; services: PostView[]; bench: string[]; waiting: string[]; stuck: string[]; done: string[] }
-export interface RailGroup { label: string; count: string; rows: SessionView[] }
+export interface RailGroup { label: string; count: string; rows: SessionView[]; /** A group of folders (`groupRail`): its header has the "+" and the menu. */ group?: Group }
 
 /** Central keeps its plate. Each other row appears once, in its original rail order within a group. */
 export function railGroups(rows: SessionView[], company: CompanyView | null): RailGroup[] {

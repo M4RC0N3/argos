@@ -49,6 +49,16 @@ export interface SessionView {
 	forked?: boolean;
 	/** In the pause that holds: its tree stopped where it was, or closed at rest by it; absent from an argosd before the pause. */
 	paused?: 'frozen' | 'closed' | null;
+	/** The id of the group its folder is in (`groups`); absent outside every group and from an argosd before them. */
+	group?: string | null;
+}
+
+/** A group of the rail: a folder with a label, in a profile (`argos_core::groups::Group`). */
+export interface Group {
+	id: string;
+	profile: string;
+	label: string;
+	folder: string;
 }
 
 /** The shell of a session's column terminal: whether it is alive, and whether it runs a command. */
@@ -99,7 +109,7 @@ export interface ProfileView {
  * terminals attach again.
  */
 export type DaemonEvent =
-	| { kind: 'sessions'; sessions: SessionView[]; outside: OutsideView[]; profiles?: ProfileView[] }
+	| { kind: 'sessions'; sessions: SessionView[]; outside: OutsideView[]; profiles?: ProfileView[]; groups?: Group[] }
 	| { kind: 'company'; profile: string; company: CompanyView | null; lines: Record<string, unknown>; on?: string[] }
 	| { kind: 'show'; key: string }
 	| { kind: 'screen'; key: string; data: string }

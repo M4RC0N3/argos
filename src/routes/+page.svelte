@@ -23,6 +23,7 @@
 	import DropNotice from '$lib/components/DropNotice.svelte';
 	import NewProfile from '$lib/components/NewProfile.svelte';
 	import NewSession from '$lib/components/NewSession.svelte';
+	import GroupDialog from '$lib/components/GroupDialog.svelte';
 	import CompanyMap from '$lib/components/CompanyMap.svelte';
 	import Overview from '$lib/components/Overview.svelte';
 	import ReadingColumn from '$lib/components/ReadingColumn.svelte';
@@ -48,6 +49,7 @@
 		type PageReading
 	} from '$lib/column';
 	import { assignmentOptions, centralRail, railGroups } from '$lib/companyRail';
+	import { groupSections } from '$lib/groupRail';
 	import { railOf } from '$lib/panorama';
 	import { afterDrop, dropNotice } from '$lib/drop';
 	import {
@@ -85,7 +87,7 @@
 	import { createSessionsStore } from '$lib/stores/sessions';
 	import { tauriTransport } from '$lib/transport';
 	import type { Link } from '$lib/links';
-	import type { OutsideView, SessionView } from '$lib/types';
+	import type { Group, OutsideView, SessionView } from '$lib/types';
 
 	const transport = tauriTransport();
 	const store = createSessionsStore(transport);
@@ -108,7 +110,9 @@
 	const rows = $derived(railRows(sessions, profile));
 	// The Central view with a company lists fewer rows (his yes of 24/11); the Empresa view all.
 	const groups = $derived(
-		grouped && map ? railGroups(rows, map) : [{ label: '', count: '', rows: centralRail(rows, map, $store.selectedKey) }]
+		grouped && map
+			? railGroups(rows, map)
+			: groupSections(centralRail(rows, map, $store.selectedKey), $store.groups, profile)
 	);
 	/** The rows as the rail shows them, the central first: what Cmd+1…9 counts. */
 	const ordered = $derived([...rows.filter(r => r.central), ...groups.flatMap(g => g.rows)]);
@@ -155,7 +159,9 @@
 		| { kind: 'rename'; session: SessionView }
 		| { kind: 'end'; session: SessionView }
 		| { kind: 'dismiss'; session: SessionView }
-		| { kind: 'bring'; outside: OutsideView };
+		| { kind: 'bring'; outside: OutsideView }
+		// "Novo grupo" (no group) or "Renomear grupo".
+		| { kind: 'group'; group: Group | null; folder: string };
 	let dialog: Dialog | null = $state(null);
 	let error: RailNotice | null = $state(null);
 
@@ -371,7 +377,27 @@
 				action: () => void act(s.key, async () => (await transport.request({ op: 'company_assign', key: s.key, post: option.post })).error)
 			});
 		}
+		if (!grouped && !s.group) {
+			items.push({ id: 'group-new', text: 'Criar grupo com esta pasta…', action: () => openGroup(s.cwd) });
+		}
 		if (!items.length) return;
+		const menu = await Menu.new({ items }).catch(() => null);
+		await menu?.popup().catch(() => undefined);
+	}
+
+	/** "Novo grupo": the folder field starts at `folder`, the chosen session's, or the profile's root. */
+	function openGroup(folder?: string) {
+		error = null;
+		const root = $store.profiles.find((p) => p.id === $store.profile)?.root;
+		dialog = { kind: 'group', group: null, folder: folder ?? selected?.cwd ?? root ?? home };
+	}
+
+	/** A right click on a group's header: rename it, or take it away (its sessions stay). */
+	async function groupMenu(group: Group) {
+		const items = [
+			{ id: 'group-rename', text: 'Renomear grupo…', action: () => (dialog = { kind: 'group', group, folder: group.folder }) },
+			{ id: 'group-remove', text: 'Tirar grupo', action: () => void act(null, () => store.groupRemove(group.id)) }
+		];
 		const menu = await Menu.new({ items }).catch(() => null);
 		await menu?.popup().catch(() => undefined);
 	}
@@ -794,6 +820,9 @@
 			onMenu={rowMenu}
 			onBring={(o) => (dialog = { kind: 'bring', outside: o })}
 			onNewProfile={() => perform({ kind: 'new-profile' })}
+			onGroupNew={(group) => act(null, () => store.createIn(group, home))}
+			onGroupMenu={groupMenu}
+			onNewGroup={() => openGroup()}
 			pause={$store.pause}
 			onPause={togglePause}
 		/>
@@ -935,6 +964,16 @@
 		sessions={$store.sessions}
 		{home}
 		onBring={(name) => store.bring(outside, name)}
+		onClose={closeDialog}
+	/>
+{:else if dialog?.kind === 'group'}
+	{@const group = dialog.group}
+	<GroupDialog
+		{home}
+		{group}
+		folder={dialog.folder}
+		onCreate={(label, folder) => store.groupCreate(profile, label, folder)}
+		onRename={(label) => (group ? store.groupRename(group.id, label) : Promise.resolve(null))}
 		onClose={closeDialog}
 	/>
 {:else if dialog?.kind === 'rename'}

@@ -22,7 +22,8 @@ import {
 	type View
 } from '../tabs';
 import { decodeBase64, type Reply, type Transport } from '../transport';
-import type { DaemonEvent, OutsideView, ProfileView, SessionView } from '../types';
+import type { DaemonEvent, Group, OutsideView, ProfileView, SessionView } from '../types';
+import { provisionalName } from '../groupRail';
 import { readVolta, type Volta } from '../volta';
 import { readBoard, type BoardView } from '../board';
 import { readPage, type Page } from '../oldPages';
@@ -48,6 +49,8 @@ export interface SessionsState {
 	/** The profile the rail shows; the chosen session is always in it. */
 	profile: string;
 	profiles: ProfileView[];
+	/** The groups of every profile (`groups`); none from an argosd before them. */
+	groups: Group[];
 	/** The background process has no perfis table: no profile, no central (spec perfis §11). */
 	noTable: boolean;
 	/** The session each profile had chosen when he left it. */
@@ -200,6 +203,13 @@ export interface SessionsStore extends Readable<SessionsState> {
 	listPages(key: string, before: number | null): Promise<string | null>;
 	/** "Novo perfil" (slice 3 part D): the `profile_create` line; argosd's refusal, or null. */
 	profileCreate(body: object): Promise<string | null>;
+	/** "Novo grupo": a folder with a label in `profile` (the window's alone); argosd's refusal, or null. */
+	groupCreate(profile: string, label: string, folder: string): Promise<string | null>;
+	groupRename(group: string, label: string): Promise<string | null>;
+	/** Takes the group away; its sessions stay. */
+	groupRemove(group: string): Promise<string | null>;
+	/** A group's "+": a new session born at once in its folder, with the first free name it suggests. */
+	createIn(group: Group, home: string): Promise<string | null>;
 	/** He put it back: the refusal's phrase, or null. */
 	pendingRestore(id: string): Promise<string | null>;
 	/** His "Limpar" on the fold (the window's alone): the refusal's phrase, or null. */
@@ -281,6 +291,7 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		selectedKey: null,
 		profile: DEFAULT_PROFILE,
 		profiles: DEFAULT_PROFILES,
+		groups: [],
 		noTable: false,
 		chosen: {},
 		view: 'reading',
@@ -368,6 +379,7 @@ export function createSessionsStore(t: Transport): SessionsStore {
 						sessions: e.sessions,
 						outside: e.outside ?? [],
 						profiles: e.profiles?.length ? e.profiles : DEFAULT_PROFILES,
+						groups: e.groups ?? [],
 						// None from an older process; none listed from one with no table.
 						noTable: Array.isArray(e.profiles) && e.profiles.length === 0
 					};
@@ -629,6 +641,10 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		listBoard: (profile, open) => ask(open === null ? { op: 'board', profile } : { op: 'board', profile, open }),
 		listPages: (key, before) => ask(before === null ? { op: 'pages', key } : { op: 'pages', key, before }),
 		profileCreate: (body) => ask(body),
+		groupCreate: (profile, label, folder) => ask({ op: 'group_create', profile, label, folder }),
+		groupRename: (group, label) => ask({ op: 'group_rename', group, label }),
+		groupRemove: (group) => ask({ op: 'group_remove', group }),
+		createIn: (group, home) => create(provisionalName(group, get(state).sessions, home), group.folder),
 		pendingRestore: (id) => ask({ op: 'pending_restore', item: id }),
 		pendingClear: (ids) => ask({ op: 'pending_clear', items: ids }),
 		// The window's socket client puts in its connection's nonce, as for the column terminal.
