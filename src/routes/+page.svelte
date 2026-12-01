@@ -160,7 +160,7 @@
 		| { kind: 'end'; session: SessionView }
 		| { kind: 'dismiss'; session: SessionView }
 		| { kind: 'bring'; outside: OutsideView }
-		// "Novo grupo" (no group) or "Renomear grupo".
+		// "Novo grupo" (no group) or "Editar grupo".
 		| { kind: 'group'; group: Group | null; folder: string };
 	let dialog: Dialog | null = $state(null);
 	let error: RailNotice | null = $state(null);
@@ -392,10 +392,10 @@
 		dialog = { kind: 'group', group: null, folder: folder ?? selected?.cwd ?? root ?? home };
 	}
 
-	/** A right click on a group's header: rename it, or take it away (its sessions stay). */
+	/** A right click on a group's header: edit it (its label and folders), or take it away (its sessions stay). */
 	async function groupMenu(group: Group) {
 		const items = [
-			{ id: 'group-rename', text: 'Renomear grupo…', action: () => (dialog = { kind: 'group', group, folder: group.folder }) },
+			{ id: 'group-edit', text: 'Editar grupo…', action: () => (dialog = { kind: 'group', group, folder: group.folder }) },
 			{ id: 'group-remove', text: 'Tirar grupo', action: () => void act(null, () => store.groupRemove(group.id)) }
 		];
 		const menu = await Menu.new({ items }).catch(() => null);
@@ -972,8 +972,8 @@
 		{home}
 		{group}
 		folder={dialog.folder}
-		onCreate={(label, folder) => store.groupCreate(profile, label, folder)}
-		onRename={(label) => (group ? store.groupRename(group.id, label) : Promise.resolve(null))}
+		onCreate={(label, folder, folders) => store.groupCreate(profile, label, folder, folders)}
+		onEdit={(label, folders) => (group ? store.groupEdit(group.id, label, folders) : Promise.resolve(null))}
 		onClose={closeDialog}
 	/>
 {:else if dialog?.kind === 'rename'}

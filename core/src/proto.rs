@@ -345,14 +345,19 @@ pub enum Request {
         profile: String,
         label: String,
         folder: String,
+        /// The folders its sessions also work in, as a session's own; left out when there is none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        folders: Vec<String>,
         #[serde(default)]
         nonce: String,
     },
-    /// A group's new label. The window only.
-    GroupRename {
+    /// "Editar grupo": its label and the folders beyond its own, which stays. The window only.
+    GroupEdit {
         /// The group's id; `id` is the line's.
         group: String,
         label: String,
+        #[serde(default)]
+        folders: Vec<String>,
         #[serde(default)]
         nonce: String,
     },
@@ -1208,6 +1213,7 @@ mod tests {
                 profile: "rumo".into(),
                 label: "Garçom".into(),
                 folder: "/w/g".into(),
+                folders: vec![],
                 nonce: "n".into(),
             }
         );
@@ -1227,6 +1233,7 @@ mod tests {
                 profile: "rumo".into(),
                 label: "Garçom".into(),
                 folder: "/w/g".into(),
+                folders: vec![],
             }],
         });
         assert!(

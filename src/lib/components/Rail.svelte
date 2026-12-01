@@ -77,7 +77,7 @@
 		onNewProfile?: () => void;
 		/** A group's "+": a session born at once in its folder. */
 		onGroupNew?: (group: Group) => void;
-		/** A right click on a group's header: rename it or take it away. */
+		/** A right click on a group's header: edit it or take it away. */
 		onGroupMenu?: (group: Group) => void;
 		/** "Novo grupo", under the list. */
 		onNewGroup?: () => void;
@@ -513,7 +513,7 @@
 				{@const group = section.group}
 				<h2
 					class="company-group folder-group"
-					title={group.folder}
+					title={[group.folder, ...(group.folders ?? [])].join('\n')}
 					oncontextmenu={(e) => {
 						e.preventDefault();
 						onGroupMenu?.(group);

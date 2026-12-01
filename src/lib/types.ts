@@ -59,6 +59,8 @@ export interface Group {
 	profile: string;
 	label: string;
 	folder: string;
+	/** The folders its sessions also work in (--add-dir); absent when there is none. */
+	folders?: string[];
 }
 
 /** The shell of a session's column terminal: whether it is alive, and whether it runs a command. */

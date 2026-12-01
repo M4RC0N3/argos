@@ -345,6 +345,33 @@ describe('the sessions store', () => {
 		]);
 	});
 
+	test('a group\'s "+" opens a session in its folder, working in its other folders too', async () => {
+		const { store, asked, replies } = started();
+		replies.push({ error: null, key: 'k5' }, { error: null, key: 'k6' });
+		const loja = { id: 'g1', profile: 'workspace', label: 'Loja', folder: '/Users/v/loja' };
+		expect(await store.createIn(loja, '/Users/v')).toBeNull();
+		await store.createIn({ ...loja, folders: ['/Users/v/api'] }, '/Users/v');
+		expect(asked).toEqual([
+			{ op: 'create', name: 'loja', cwd: '/Users/v/loja' },
+			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', folders: ['/Users/v/api'] }
+		]);
+	});
+
+	test('the groups go by their own lines, the folders only when there are some', async () => {
+		const { store, asked, replies } = started();
+		replies.push(...Array.from({ length: 4 }, () => ({ error: null, key: null })));
+		await store.groupCreate('workspace', 'Loja', '/Users/v/loja');
+		await store.groupCreate('workspace', 'Caixa', '/Users/v/caixa', ['/Users/v/api']);
+		await store.groupEdit('g1', 'Loja nova', ['/Users/v/docs']);
+		await store.groupRemove('g1');
+		expect(asked).toEqual([
+			{ op: 'group_create', profile: 'workspace', label: 'Loja', folder: '/Users/v/loja' },
+			{ op: 'group_create', profile: 'workspace', label: 'Caixa', folder: '/Users/v/caixa', folders: ['/Users/v/api'] },
+			{ op: 'group_edit', group: 'g1', label: 'Loja nova', folders: ['/Users/v/docs'] },
+			{ op: 'group_remove', group: 'g1' }
+		]);
+	});
+
 	test('a created session is the one chosen', async () => {
 		const { store, emit, replies } = started();
 		emit({ kind: 'connected' });

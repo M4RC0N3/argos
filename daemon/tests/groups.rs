@@ -20,6 +20,7 @@ fn make(label: &str, folder: &str) -> Request {
         profile: "workspace".into(),
         label: label.into(),
         folder: folder.into(),
+        folders: vec![],
         nonce: String::new(),
     }
 }
@@ -67,9 +68,10 @@ fn rename_and_remove_reach_the_rail_and_the_sessions_stay() {
     let id = groups_heard(&mut c, |g| !g.is_empty())[0].id.clone();
     let key = c.create("na-loja", &loja);
 
-    let renamed = c.request(Request::GroupRename {
+    let renamed = c.request(Request::GroupEdit {
         group: id.clone(),
         label: "Loja nova".into(),
+        folders: vec![],
         nonce: String::new(),
     });
     assert_eq!(reply_error(&renamed), None);
@@ -109,6 +111,7 @@ fn what_cannot_be_a_group_is_refused() {
         profile: "pessoal".into(),
         label: "Loja".into(),
         folder: loja.clone(),
+        folders: vec![],
         nonce: String::new(),
     };
     assert_eq!(
@@ -125,5 +128,68 @@ fn what_cannot_be_a_group_is_refused() {
         }))
         .as_deref(),
         Some(argos_core::groups::GONE)
+    );
+}
+
+#[test]
+fn a_group_keeps_the_folders_its_sessions_also_work_in() {
+    let d = TestDaemon::start(Opts::default());
+    let loja = folder(&d, "loja");
+    let api = folder(&d, "api");
+    let docs = folder(&d, "docs");
+    let mut c = d.client();
+    // The group's own folder and a repeated one are left out, as in a session's.
+    let reply = c.request(Request::GroupCreate {
+        profile: "workspace".into(),
+        label: "Loja".into(),
+        folder: loja.clone(),
+        folders: vec![api.clone(), loja.clone(), format!("{api}/")],
+        nonce: String::new(),
+    });
+    assert_eq!(reply_error(&reply), None);
+    let groups = groups_heard(&mut c, |g| !g.is_empty());
+    assert_eq!(groups[0].folders, std::slice::from_ref(&api));
+    let id = groups[0].id.clone();
+
+    let edited = c.request(Request::GroupEdit {
+        group: id.clone(),
+        label: "Loja".into(),
+        folders: vec![docs.clone(), api.clone()],
+        nonce: String::new(),
+    });
+    assert_eq!(reply_error(&edited), None);
+    let groups = groups_heard(&mut c, |g| g.first().is_some_and(|g| g.folders.len() == 2));
+    assert_eq!(groups[0].folders, [docs.clone(), api.clone()]);
+    // A session in a folder beyond the group's own is not in it.
+    let key = c.create("na-api", &api);
+    let sessions = c.next_sessions(|s| s.iter().any(|v| v.key == key));
+    assert_eq!(sessions.iter().find(|v| v.key == key).unwrap().group, None);
+}
+
+#[test]
+fn the_folders_of_a_group_are_refused_as_a_session_s() {
+    let d = TestDaemon::start(Opts::default());
+    let loja = folder(&d, "loja");
+    let mut c = d.client();
+    let gone = d.work().join("sumiu").display().to_string();
+    let with = |folders: Vec<String>| Request::GroupCreate {
+        profile: "workspace".into(),
+        label: "Loja".into(),
+        folder: loja.clone(),
+        folders,
+        nonce: String::new(),
+    };
+    assert_eq!(
+        reply_error(&c.request(with(vec![gone.clone()]))).as_deref(),
+        Some(format!("A pasta não existe: {gone}").as_str())
+    );
+    let nine: Vec<String> = (0..9).map(|n| folder(&d, &format!("p{n}"))).collect();
+    assert_eq!(
+        reply_error(&c.request(with(nine))).as_deref(),
+        Some("Um grupo leva até 8 pastas a mais.")
+    );
+    assert_eq!(
+        reply_error(&c.request(with(vec!["relativa".into()]))).as_deref(),
+        Some("A pasta a mais pede o caminho inteiro: relativa")
     );
 }

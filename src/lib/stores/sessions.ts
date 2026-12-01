@@ -204,11 +204,12 @@ export interface SessionsStore extends Readable<SessionsState> {
 	/** "Novo perfil" (slice 3 part D): the `profile_create` line; argosd's refusal, or null. */
 	profileCreate(body: object): Promise<string | null>;
 	/** "Novo grupo": a folder with a label in `profile` (the window's alone); argosd's refusal, or null. */
-	groupCreate(profile: string, label: string, folder: string): Promise<string | null>;
-	groupRename(group: string, label: string): Promise<string | null>;
+	groupCreate(profile: string, label: string, folder: string, folders?: string[]): Promise<string | null>;
+	/** "Editar grupo": its label and the folders beyond its own. */
+	groupEdit(group: string, label: string, folders: string[]): Promise<string | null>;
 	/** Takes the group away; its sessions stay. */
 	groupRemove(group: string): Promise<string | null>;
-	/** A group's "+": a new session born at once in its folder, with the first free name it suggests. */
+	/** A group's "+": a new session born at once in its folder, working in its other folders too, with the first free name it suggests. */
 	createIn(group: Group, home: string): Promise<string | null>;
 	/** He put it back: the refusal's phrase, or null. */
 	pendingRestore(id: string): Promise<string | null>;
@@ -641,10 +642,11 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		listBoard: (profile, open) => ask(open === null ? { op: 'board', profile } : { op: 'board', profile, open }),
 		listPages: (key, before) => ask(before === null ? { op: 'pages', key } : { op: 'pages', key, before }),
 		profileCreate: (body) => ask(body),
-		groupCreate: (profile, label, folder) => ask({ op: 'group_create', profile, label, folder }),
-		groupRename: (group, label) => ask({ op: 'group_rename', group, label }),
+		groupCreate: (profile, label, folder, folders = []) =>
+			ask({ op: 'group_create', profile, label, folder, ...(folders.length ? { folders } : {}) }),
+		groupEdit: (group, label, folders) => ask({ op: 'group_edit', group, label, folders }),
 		groupRemove: (group) => ask({ op: 'group_remove', group }),
-		createIn: (group, home) => create(provisionalName(group, get(state).sessions, home), group.folder),
+		createIn: (group, home) => create(provisionalName(group, get(state).sessions, home), group.folder, undefined, group.folders ?? []),
 		pendingRestore: (id) => ask({ op: 'pending_restore', item: id }),
 		pendingClear: (ids) => ask({ op: 'pending_clear', items: ids }),
 		// The window's socket client puts in its connection's nonce, as for the column terminal.

@@ -7,12 +7,16 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use argos_core::groups::{Groups, check_label};
+use argos_core::groups::{GONE, Groups, check_label};
+use argos_core::launch::{FOLDERS_TOO_MANY, extra_folders, foreign_folder, real_folders};
 use argos_core::terminal::NOT_THE_WINDOW;
 
-use crate::server::{Client, Daemon, Inner};
+use crate::server::{Client, Daemon, Inner, real_dir};
 use crate::session::lock;
 use crate::terminal::Credentials;
+
+/// The ninth folder beyond a group's own, in the words of the session's refusal.
+pub(crate) const GROUP_FOLDERS_TOO_MANY: &str = "Um grupo leva até 8 pastas a mais.";
 
 fn path(home: &Path) -> PathBuf {
     home.join("groups.json")
@@ -89,8 +93,28 @@ impl Daemon {
         self.publish(inner);
     }
 
+    /// The folders beyond a group's own, as a session's (`extra_folders`, `real_folders`,
+    /// `foreign_folder`): whole paths, by their real paths, up to `FOLDERS_MAX`, none of another
+    /// profile, the group's own and a repeated one left out.
+    fn group_folders(&self, folder: &str, asked: &[String]) -> Result<Vec<String>, String> {
+        let extra = extra_folders(folder, asked).map_err(|e| {
+            if e == FOLDERS_TOO_MANY {
+                GROUP_FOLDERS_TOO_MANY.to_string()
+            } else {
+                e
+            }
+        })?;
+        let extra = real_folders(folder, &extra, real_dir)?;
+        let table = self.profile_table().map(|t| t.resolved(real_dir));
+        match foreign_folder(table.as_ref(), folder, &extra) {
+            Some(refusal) => Err(refusal),
+            None => Ok(extra),
+        }
+    }
+
     /// "Novo grupo": `folder` by its real path, in the profile the rail shows, which must be the
-    /// folder's own (a group of one profile never holds the sessions of another).
+    /// folder's own (a group of one profile never holds the sessions of another), and the
+    /// folders its sessions also work in.
     pub(crate) fn group_create(
         &self,
         client: &Client,
@@ -98,6 +122,7 @@ impl Daemon {
         profile: &str,
         label: &str,
         folder: &str,
+        folders: &[String],
     ) -> Result<(), String> {
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
         let folder = real(folder).ok_or_else(|| format!("A pasta não existe: {folder}"))?;
@@ -109,25 +134,35 @@ impl Daemon {
             ));
         }
         check_label(label)?;
+        let folders = self.group_folders(&folder, folders)?;
         let id = uuid::Uuid::new_v4().to_string();
         let mut inner = lock(&self.inner);
-        inner.groups.add(&id, profile, label, &folder)?;
+        inner.groups.add(&id, profile, label, &folder, &folders)?;
         eprintln!("argosd: grupo {id} criado");
         self.groups_changed(&mut inner);
         Ok(())
     }
 
-    pub(crate) fn group_rename(
+    /// "Editar grupo": its label and the folders beyond its own, checked as at its making.
+    pub(crate) fn group_edit(
         &self,
         client: &Client,
         asked: Credentials<'_>,
         id: &str,
         label: &str,
+        folders: &[String],
     ) -> Result<(), String> {
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
+        let folder = lock(&self.inner)
+            .groups
+            .get(id)
+            .map(|g| g.folder.clone())
+            .ok_or_else(|| GONE.to_string())?;
+        check_label(label)?;
+        let folders = self.group_folders(&folder, folders)?;
         let mut inner = lock(&self.inner);
-        inner.groups.rename(id, label)?;
-        eprintln!("argosd: grupo {id} renomeado");
+        inner.groups.edit(id, label, &folders)?;
+        eprintln!("argosd: grupo {id} mudado");
         self.groups_changed(&mut inner);
         Ok(())
     }
@@ -164,7 +199,9 @@ mod tests {
     fn the_groups_read_back_from_the_file() {
         let home = tempfile::tempdir().unwrap();
         let mut groups = Groups::default();
-        groups.add("g1", "rumo", "Garçom", "/w/g").unwrap();
+        groups
+            .add("g1", "rumo", "Garçom", "/w/g", &["/w/h".into()])
+            .unwrap();
         save(home.path(), &groups).unwrap();
         assert_eq!(load(home.path(), 7), (groups, true));
     }

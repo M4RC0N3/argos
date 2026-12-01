@@ -777,23 +777,22 @@ impl Daemon {
                 profile,
                 label,
                 folder,
+                folders,
                 nonce,
             } => {
                 let asked = Credentials { fd, nonce: &nonce };
-                let result = self.group_create(client, asked, &profile, &label, &folder);
+                let result = self.group_create(client, asked, &profile, &label, &folder, &folders);
                 client.reply(id, result.map(|()| None));
             }
-            Request::GroupRename {
+            Request::GroupEdit {
                 group,
                 label,
+                folders,
                 nonce,
             } => {
                 let asked = Credentials { fd, nonce: &nonce };
-                client.reply(
-                    id,
-                    self.group_rename(client, asked, &group, &label)
-                        .map(|()| None),
-                );
+                let result = self.group_edit(client, asked, &group, &label, &folders);
+                client.reply(id, result.map(|()| None));
             }
             Request::GroupRemove { group, nonce } => {
                 let asked = Credentials { fd, nonce: &nonce };

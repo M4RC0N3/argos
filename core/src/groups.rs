@@ -23,8 +23,13 @@ pub struct Group {
     /// The perfis id of its folder, when it was made.
     pub profile: String,
     pub label: String,
-    /// Its folder, by its real path.
+    /// Its folder, by its real path: where a session of its "+" is born, and what says which
+    /// sessions are in it.
     pub folder: String,
+    /// The folders its sessions also work in (`--add-dir`), by their real paths, as a session's
+    /// own (`launch::extra_folders`, up to `FOLDERS_MAX`). Written only when there is one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub folders: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -97,6 +102,7 @@ impl Groups {
         profile: &str,
         label: &str,
         folder: &str,
+        folders: &[String],
     ) -> Result<(), String> {
         let label = check_label(label)?;
         let folder = folder.trim_end_matches('/');
@@ -112,11 +118,14 @@ impl Groups {
             profile: profile.to_string(),
             label,
             folder: folder.to_string(),
+            folders: folders.to_vec(),
         });
         Ok(())
     }
 
-    pub fn rename(&mut self, id: &str, label: &str) -> Result<(), String> {
+    /// "Editar grupo": its label and the folders beyond its own (already checked and by their
+    /// real paths, as in `add`). Its folder stays: it says which sessions are in it.
+    pub fn edit(&mut self, id: &str, label: &str, folders: &[String]) -> Result<(), String> {
         let label = check_label(label)?;
         let group = self
             .groups
@@ -124,7 +133,12 @@ impl Groups {
             .find(|g| g.id == id)
             .ok_or_else(|| GONE.to_string())?;
         group.label = label;
+        group.folders = folders.to_vec();
         Ok(())
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Group> {
+        self.groups.iter().find(|g| g.id == id)
     }
 
     /// Takes the group away; its sessions stay as they are, out of every group or in a wider one.
@@ -149,8 +163,8 @@ mod tests {
 
     fn two() -> Groups {
         let mut g = Groups::default();
-        g.add("a", "rumo", "Rumo", "/w/rumo").unwrap();
-        g.add("b", "rumo", "garcomia-core", "/w/rumo/garcomia-core/")
+        g.add("a", "rumo", "Rumo", "/w/rumo", &[]).unwrap();
+        g.add("b", "rumo", "garcomia-core", "/w/rumo/garcomia-core/", &[])
             .unwrap();
         g
     }
@@ -176,11 +190,11 @@ mod tests {
     fn the_same_folder_twice_in_a_profile_is_refused() {
         let mut g = two();
         assert_eq!(
-            g.add("c", "rumo", "outro", "/w/rumo/"),
+            g.add("c", "rumo", "outro", "/w/rumo/", &[]),
             Err("A pasta /w/rumo já é do grupo Rumo.".into())
         );
         // In another profile the folder is free.
-        assert_eq!(g.add("c", "pessoal", "outro", "/w/rumo"), Ok(()));
+        assert_eq!(g.add("c", "pessoal", "outro", "/w/rumo", &[]), Ok(()));
     }
 
     #[test]
@@ -199,11 +213,16 @@ mod tests {
     }
 
     #[test]
-    fn rename_and_remove_find_the_group_by_id() {
+    fn edit_and_remove_find_the_group_by_id() {
         let mut g = two();
-        g.rename("b", "Garçom").unwrap();
+        g.edit("b", "Garçom", &["/w/rumo/argos".into()]).unwrap();
         assert_eq!(g.groups[1].label, "Garçom");
-        assert_eq!(g.rename("x", "y"), Err(GONE.into()));
+        assert_eq!(g.groups[1].folders, ["/w/rumo/argos"]);
+        // Its own folder stays: the sessions in it are the same.
+        assert_eq!(g.of("/w/rumo/garcomia-core", "rumo").unwrap().id, "b");
+        // A folder beyond it says nothing about which group a session is in.
+        assert_eq!(g.of("/w/rumo/argos", "rumo").unwrap().id, "a");
+        assert_eq!(g.edit("x", "y", &[]), Err(GONE.into()));
         g.remove("b").unwrap();
         // Its session falls to the wider group.
         assert_eq!(g.of("/w/rumo/garcomia-core", "rumo").unwrap().id, "a");
@@ -212,7 +231,10 @@ mod tests {
 
     #[test]
     fn the_file_reads_back_and_another_version_is_refused() {
-        let g = two();
+        let mut g = two();
+        assert!(!g.to_json().contains("\"folders\""));
+        g.edit("a", "Rumo", &["/w/outra".into()]).unwrap();
+        assert!(g.to_json().contains("\"folders\""));
         assert_eq!(Groups::from_json(&g.to_json()), Ok(g));
         assert!(Groups::from_json(r#"{"v":2,"groups":[]}"#).is_err());
         assert!(Groups::from_json("{").is_err());

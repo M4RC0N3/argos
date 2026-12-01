@@ -695,7 +695,7 @@ impl TestClient {
         | Request::RemoteKeyRemove { nonce, .. }
         | Request::ProfileCreate { nonce, .. }
         | Request::GroupCreate { nonce, .. }
-        | Request::GroupRename { nonce, .. }
+        | Request::GroupEdit { nonce, .. }
         | Request::GroupRemove { nonce, .. }
         | Request::Asks { nonce, .. }
         | Request::Pages { nonce, .. }

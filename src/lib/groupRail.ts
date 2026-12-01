@@ -8,6 +8,8 @@ import { suggestion } from './newSession';
 import type { Group, SessionView } from './types';
 
 export const NO_GROUP = 'Sem grupo';
+/** The ninth folder beyond a group's own, as argosd says it. */
+export const GROUP_FOLDERS_TOO_MANY = 'Um grupo leva até 8 pastas a mais.';
 
 /** The groups of `profile`, in the order argosd keeps them. */
 export const groupsOf = (groups: Group[], profile: string) => groups.filter((g) => g.profile === profile);
