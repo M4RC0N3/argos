@@ -52,6 +52,14 @@ pub struct Record {
     /// waves, and "Retomar todas" and `argos_wake` leave it. Written only while it is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub paused: bool,
+    /// The words the rail shows for it, from the title Claude Code gave its conversation
+    /// (`title::label_from_title`); none for a row he named. Written only when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Born with no name, so Claude Code titles its conversation from the first prompt: it is
+    /// born and resumed without `-n` until `adopt_title` takes the title. Written only while it waits.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub auto_title: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,6 +151,8 @@ impl Registry {
             asleep: false,
             opened_by: None,
             paused: false,
+            title: None,
+            auto_title: false,
         });
         Ok(self.records.last().expect("just pushed"))
     }
@@ -175,6 +185,8 @@ impl Registry {
                     asleep: false,
                     opened_by: None,
                     paused: false,
+                    title: None,
+                    auto_title: false,
                 });
                 self.records.len() - 1
             }
@@ -244,7 +256,45 @@ impl Registry {
             return Err(RegistryError::Taken);
         }
         self.records[i].name = name.to_string();
+        // A name of his own (the window's Renomear, a `/rename` in the session) wins over the title.
+        self.records[i].title = None;
+        self.records[i].auto_title = false;
         Ok(())
+    }
+
+    /// A row born with no name waits for its title (`auto_title`).
+    pub fn wait_for_title(&mut self, key: &str) {
+        if let Some(i) = self.position(key) {
+            self.records[i].auto_title = true;
+        }
+    }
+
+    /// The title Claude Code gave the conversation of a row that waits for one: the rail shows
+    /// `label`, and the row takes the name it gives (`name::name_from_label`), the first free one
+    /// that is not a post's (`is_post`), or keeps its own when none is. Once: the row waits no more.
+    /// The old name and the new one when it changed; None for a row that does not wait.
+    pub fn adopt_title(
+        &mut self,
+        key: &str,
+        label: &str,
+        is_post: impl Fn(&str) -> bool,
+    ) -> Option<(String, String)> {
+        let i = self.position(key)?;
+        let r = &self.records[i];
+        if !r.auto_title || r.central || r.closed_at.is_some() {
+            return None;
+        }
+        let old = r.name.clone();
+        let name = crate::name::name_from_label(label)
+            .and_then(|base| {
+                crate::name::free_name(&base, |n| is_post(n) || self.name_taken(n, Some(key)))
+            })
+            .unwrap_or_else(|| old.clone());
+        let r = &mut self.records[i];
+        r.title = Some(label.to_string());
+        r.auto_title = false;
+        r.name = name.clone();
+        Some((old, name))
     }
 
     /// Whether `dismiss` would take the session off the rail, without taking it: what the
@@ -642,6 +692,73 @@ mod tests {
         );
         r.rename("a", "novo").unwrap();
         assert_eq!(r.get("a").unwrap().name, "novo");
+    }
+
+    #[test]
+    fn a_row_born_with_no_name_takes_its_title_once() {
+        let mut r = Registry::default();
+        r.add("a".into(), "loja", "/w", 0).unwrap();
+        r.add("b".into(), "revisar-pr-70", "/w", 0).unwrap();
+        // A row that does not wait never takes a title.
+        assert_eq!(r.adopt_title("a", "Revisar PR 70", |_| false), None);
+        r.wait_for_title("a");
+        assert_eq!(
+            r.adopt_title("a", "Revisar PR 70", |_| false),
+            Some(("loja".into(), "revisar-pr-70-2".into()))
+        );
+        let a = r.get("a").unwrap();
+        assert_eq!(a.title.as_deref(), Some("Revisar PR 70"));
+        assert!(!a.auto_title);
+        // Once.
+        assert_eq!(r.adopt_title("a", "Outra coisa", |_| false), None);
+    }
+
+    #[test]
+    fn a_title_never_gives_a_post_s_name_and_one_with_no_letters_keeps_the_name() {
+        let mut r = Registry::default();
+        r.add("a".into(), "loja", "/w", 0).unwrap();
+        r.wait_for_title("a");
+        assert_eq!(
+            r.adopt_title("a", "Chefe", |n| n == "chefe"),
+            Some(("loja".into(), "chefe-2".into()))
+        );
+        r.add("b".into(), "caixa", "/w", 0).unwrap();
+        r.wait_for_title("b");
+        assert_eq!(
+            r.adopt_title("b", "🚀", |_| false),
+            Some(("caixa".into(), "caixa".into()))
+        );
+        assert_eq!(r.get("b").unwrap().title.as_deref(), Some("🚀"));
+    }
+
+    #[test]
+    fn a_name_of_his_own_takes_the_title_away() {
+        let mut r = Registry::default();
+        r.add("a".into(), "loja", "/w", 0).unwrap();
+        r.wait_for_title("a");
+        r.adopt_title("a", "Revisar PR 70", |_| false);
+        r.rename("a", "meu-nome").unwrap();
+        let a = r.get("a").unwrap();
+        assert_eq!((a.title.as_deref(), a.auto_title), (None, false));
+        // A row still waiting stops waiting too.
+        r.add("b".into(), "caixa", "/w", 0).unwrap();
+        r.wait_for_title("b");
+        r.rename("b", "outro").unwrap();
+        assert!(!r.get("b").unwrap().auto_title);
+    }
+
+    #[test]
+    fn the_title_is_written_only_when_there_is_one() {
+        let mut r = Registry::default();
+        r.add("a".into(), "loja", "/w", 0).unwrap();
+        assert!(!r.to_json().contains("title"));
+        r.wait_for_title("a");
+        assert!(r.to_json().contains("\"auto_title\":true"));
+        r.adopt_title("a", "Revisar PR 70", |_| false);
+        let json = r.to_json();
+        assert!(json.contains("\"title\":\"Revisar PR 70\""), "{json}");
+        assert!(!json.contains("auto_title"), "{json}");
+        assert_eq!(Registry::from_json(&json).unwrap(), r);
     }
 
     #[test]

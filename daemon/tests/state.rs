@@ -1714,6 +1714,7 @@ fn create_in(c: &mut TestClient, name: &str, cwd: &str, folders: &[String]) -> M
         prompt: None,
         folders: folders.to_vec(),
         nonce: String::new(),
+        auto_title: false,
     })
 }
 

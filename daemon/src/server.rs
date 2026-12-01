@@ -517,11 +517,19 @@ impl Daemon {
                 prompt,
                 folders,
                 nonce,
+                auto_title,
             } => {
                 let asked = Credentials { fd, nonce: &nonce };
                 let result = self.may_take_name(client, asked, &name).and_then(|()| {
-                    self.create(&name, &cwd, resume.as_deref(), prompt.as_deref(), &folders)
-                        .map(Some)
+                    self.create(
+                        &name,
+                        &cwd,
+                        resume.as_deref(),
+                        prompt.as_deref(),
+                        &folders,
+                        auto_title,
+                    )
+                    .map(Some)
                 });
                 // A row a program opened with a prompt: that prompt is not his (livro).
                 if let (Ok(Some(key)), Some(prompt)) = (&result, &prompt)
@@ -940,6 +948,7 @@ impl Daemon {
         resume: Option<&str>,
         prompt: Option<&str>,
         folders: &[String],
+        auto_title: bool,
     ) -> Result<String, String> {
         if resume.is_some() && prompt.is_some() {
             return Err(RESUME_WITH_PROMPT.into());
@@ -964,6 +973,11 @@ impl Daemon {
         if let Some(r) = inner.registry.records.iter_mut().find(|r| r.key == key) {
             r.folders = folders;
         }
+        // A resumed conversation already has its title: only one born here waits for one.
+        let auto_title = auto_title && resume.is_none();
+        if auto_title {
+            inner.registry.wait_for_title(&key);
+        }
         let folder = Path::new(cwd);
         let started = if !(folder.is_absolute() && folder.is_dir()) {
             Err(format!("A pasta não existe: {cwd}"))
@@ -980,6 +994,7 @@ impl Daemon {
                     &Launch::Resume {
                         claude_session_id: id,
                         name,
+                        auto_title: false,
                     },
                     cwd,
                     false,
@@ -998,6 +1013,7 @@ impl Daemon {
                         claude_session_id: &id,
                         name,
                         prompt,
+                        auto_title,
                     },
                     cwd,
                     false,
@@ -1670,6 +1686,7 @@ impl Daemon {
                         .groups
                         .of(&r.cwd, table.of(&r.cwd))
                         .map(|g| g.id.clone()),
+                    title: r.title.clone(),
                 }
             })
             .collect()
@@ -2016,7 +2033,7 @@ pub(crate) mod tests {
         // The pause's file as argosd loads it at start: none yet, and writable.
         lock(&d.inner).pause = crate::pause::load(&d.paths.home, now());
         let key = d
-            .create("ativa", &work.display().to_string(), None, None, &[])
+            .create("ativa", &work.display().to_string(), None, None, &[], false)
             .unwrap();
         let session = lock(&d.inner).sessions.get(&key).cloned().unwrap();
         assert!(comes_true(Duration::from_secs(5), || session

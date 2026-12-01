@@ -42,6 +42,10 @@ pub enum Request {
         /// of a company post, which makes it the post's occupant. Left out by every other client.
         #[serde(default, skip_serializing_if = "String::is_empty")]
         nonce: String,
+        /// Born with no name, for Claude Code to title it from the first prompt (a group's "+"):
+        /// `name` is kept until the title comes. Left out when false.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        auto_title: bool,
     },
     Attach {
         key: String,
@@ -830,6 +834,10 @@ pub struct SessionView {
     /// from an argosd before the groups.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    /// The words the rail shows in place of its name: the title Claude Code gave the conversation
+    /// of a row born with no name (`Record::title`). None for a row he named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 /// A session's column terminal as the rail knows it: whether its shell is alive and whether it
@@ -893,6 +901,7 @@ mod tests {
                 prompt: Some("Revise o PR.".into()),
                 folders: vec![],
                 nonce: String::new(),
+                auto_title: false,
             },
             Request::Show { key: key() },
             Request::Attach {
@@ -1144,6 +1153,7 @@ mod tests {
             empty: false,
             paused: None,
             group: None,
+            title: None,
         };
         // With no input the field is there, null: a session without it is one from an argosd that
         // does not say, which nothing may type into.
@@ -1260,6 +1270,7 @@ mod tests {
                 prompt: None,
                 folders: vec![],
                 nonce: String::new(),
+                auto_title: false,
             }
         );
         let id = "f2a9c4e7-1b3d-4f6e-9a8c-2d4b6f8e0a17";

@@ -376,8 +376,15 @@ impl Daemon {
                     });
                     let name = argos_core::name::free_name(&base, |n| names.iter().any(|t| t == n))
                         .ok_or_else(|| "o trilho está cheio".to_string())?;
-                    self.create(&name, &folder, None, Some(&mail::opening(&letter)), &[])
-                        .map(|key| (name, key))
+                    self.create(
+                        &name,
+                        &folder,
+                        None,
+                        Some(&mail::opening(&letter)),
+                        &[],
+                        false,
+                    )
+                    .map(|key| (name, key))
                 });
             let mut inner = lock(&self.inner);
             inner.mail.mailbox.delivered(letter.id);

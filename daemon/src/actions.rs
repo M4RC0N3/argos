@@ -136,6 +136,7 @@ impl Daemon {
             Launch::Resume {
                 claude_session_id: id,
                 name: &r.name,
+                auto_title: r.auto_title,
             }
         };
         if let Err(e) = self.launch(&mut inner, key, &launch, &r.cwd, r.central) {

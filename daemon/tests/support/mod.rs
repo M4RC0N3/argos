@@ -69,6 +69,7 @@ while IFS= read -r line; do
     size) stty size ;;
     inner) sleep 30 & echo "inner:$!" ;;
     titulo) printf '\033]0;\342\234\263 novo-nome\007' ;;
+    rotulo) printf '\033]0;\342\227\220 Login no Safari com sess\303\243o expirada\007' ;;   # a title of a conversation with no name
     quiet) stty -echo ;;
     "draw "*) cat "${line#draw }" ;;
     "turn "*) set -- ${line#turn }   # turn <argosd> <home> <row key> <conversation> <file> [pendencias]
@@ -1000,6 +1001,7 @@ impl TestClient {
             prompt: prompt.map(String::from),
             folders: vec![],
             nonce: String::new(),
+            auto_title: false,
         })
     }
 
@@ -1011,6 +1013,7 @@ impl TestClient {
             prompt: None,
             folders: vec![],
             nonce: String::new(),
+            auto_title: false,
         });
         assert_eq!(reply_error(&reply), None);
         reply_key(&reply).expect("a new session has a key")

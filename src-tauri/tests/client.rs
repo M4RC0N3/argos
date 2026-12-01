@@ -720,6 +720,7 @@ fn the_window_speaks_to_the_real_daemon() {
             prompt: None,
             folders: vec![],
             nonce: String::new(),
+            auto_title: false,
         })
         .unwrap();
     let Message::Reply { error, key, .. } = reply else {

@@ -231,6 +231,7 @@ fn view(asleep: bool) -> SessionView {
         empty: false,
         paused: None,
         group: None,
+        title: None,
     }
 }
 

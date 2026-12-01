@@ -98,6 +98,7 @@ mod tests {
             empty: false,
             paused: None,
             group: None,
+            title: None,
         }
     }
 
