@@ -261,6 +261,12 @@ dialog.sheet {
 		}
 	}
 
+	// "Adicionar pasta…" of a group: under the folders it adds to, in line with them.
+	.add-folder {
+		display: block;
+		margin: 6px 0 0 12px;
+	}
+
 	.hint {
 		margin: 7px 0 0;
 		font-size: 13px;

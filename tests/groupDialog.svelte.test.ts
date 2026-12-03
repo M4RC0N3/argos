@@ -86,6 +86,38 @@ test('several folders at once: the first is the group\'s, the others go with its
 	expect(calls.created).toEqual([['api', '/Users/v/api', ['/Users/v/loja']]]);
 });
 
+test('"Adicionar pasta…" adds to the folders picked before, where a second "Escolher…" starts over', async () => {
+	const calls = open({ folder: '' });
+	picked.push(['/Users/v/loja']);
+	button('Escolher…').click();
+	await settle();
+	expect(field('group-folder').value).toBe('/Users/v/loja');
+	expect(lines()).toEqual([]);
+
+	picked.push(['/Users/v/api']);
+	button('+ Adicionar pasta…').click();
+	await settle();
+	picked.push(['/Users/v/docs', '/Users/v/api', '/Users/v/loja']);
+	button('+ Adicionar pasta…').click();
+	await settle();
+	expect(field('group-folder').value).toBe('/Users/v/loja');
+	expect(lines()).toEqual(['/Users/v/api', '/Users/v/docs']);
+
+	submit();
+	await settle();
+	expect(calls.created).toEqual([['loja', '/Users/v/loja', ['/Users/v/api', '/Users/v/docs']]]);
+});
+
+test('with no folder yet, the first one added is the group\'s own', async () => {
+	open({ folder: '' });
+	picked.push(['/Users/v/loja', '/Users/v/api']);
+	button('+ Adicionar pasta…').click();
+	await settle();
+	expect(field('group-folder').value).toBe('/Users/v/loja');
+	expect(field('group-label').value).toBe('loja');
+	expect(lines()).toEqual(['/Users/v/api']);
+});
+
 test('a ninth folder is refused before argosd is asked', async () => {
 	const calls = open({ folder: '/Users/v/loja' });
 	picked.push(['/Users/v/loja', ...Array.from({ length: 9 }, (_, n) => `/Users/v/p${n}`)]);
@@ -103,8 +135,9 @@ test('an edit keeps the group\'s own folder and changes the others', async () =>
 	expect(field('group-folder').readOnly).toBe(true);
 	expect(lines()).toEqual(['/Users/v/api']);
 	expect(document.querySelector('.more button[aria-label^="Tornar"]')).toBeNull();
+	expect(button('Escolher…')).toBeUndefined();
 	picked.push(['/Users/v/docs', '/Users/v/loja']);
-	button('Escolher…').click();
+	button('+ Adicionar pasta…').click();
 	await settle();
 	expect(lines()).toEqual(['/Users/v/api', '/Users/v/docs']);
 	submit();

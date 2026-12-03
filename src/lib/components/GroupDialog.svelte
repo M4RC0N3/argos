@@ -3,9 +3,11 @@
 	// rail shows under it works in that folder. Like the Nova sessão, "Escolher…" takes several
 	// folders at once: the first is the group's own, in the field, where its "+" opens a session,
 	// and the others (Claude Code's --add-dir) go each on a line under it, with "principal" to be
-	// the group's own instead and "tirar". The label follows the folder's name until he writes one
-	// of his own. An edit keeps the group's own folder, which says which sessions are in it, and
-	// changes the label and the others. The refusal is argosd's, said under the fields.
+	// the group's own instead and "tirar". Several at once in the picker is a Cmd-click nobody
+	// sees, so "Adicionar pasta…" under them adds more, one picker after another, where a second
+	// "Escolher…" would start over. The label follows the folder's name until he writes one of his
+	// own. An edit keeps the group's own folder, where its "+" opens a session, and changes
+	// the label and the others. The refusal is argosd's, said under the fields.
 	import { onMount } from 'svelte';
 	import { open as pickFolder } from '@tauri-apps/plugin-dialog';
 
@@ -54,21 +56,37 @@
 		error = null;
 	}
 
-	/** One picker for every folder: a new group's first is its own; an edit's all go beyond it. */
-	async function choose() {
+	async function pick(title: string): Promise<string[]> {
 		const picked = await pickFolder({
 			directory: true,
 			multiple: true,
 			defaultPath: expandFolder(folder, home) || home || undefined,
-			title: 'Pastas do grupo'
+			title
 		});
-		const list = typeof picked === 'string' ? [picked] : Array.isArray(picked) ? picked : [];
-		if (list.length && group) {
-			more = extraFolders(group.folder, [...more, ...list]);
-			error = null;
-		} else if (list.length) {
+		return typeof picked === 'string' ? [picked] : Array.isArray(picked) ? picked : [];
+	}
+
+	/** A new group's folder, picked again: the first is its own, the others go beyond it. */
+	async function choose() {
+		const list = await pick('Pastas do grupo');
+		if (list.length) {
 			folderChanged(list[0]);
 			more = extraFolders(list[0], list.slice(1));
+		}
+		labelField?.focus();
+	}
+
+	/** "Adicionar pasta…": the picked ones join the others, one picker after another; with no folder
+	 * of its own yet, the first picked becomes it. */
+	async function add() {
+		const list = await pick('Pastas a mais do grupo');
+		const own = group ? group.folder : expandFolder(folder, home);
+		if (list.length && !own) {
+			folderChanged(list[0]);
+			more = extraFolders(list[0], [...more, ...list.slice(1)]);
+		} else if (list.length) {
+			more = extraFolders(own, [...more, ...list]);
+			error = null;
 		}
 		labelField?.focus();
 	}
@@ -115,7 +133,9 @@
 				autocomplete="off"
 				aria-describedby="group-hint"
 			/>
-			<button type="button" class="word" onclick={choose}>Escolher…</button>
+			{#if !group}
+				<button type="button" class="word" onclick={choose}>Escolher…</button>
+			{/if}
 		</div>
 		{#if more.length}
 			<ul class="more" aria-label="Pastas a mais">
@@ -132,10 +152,11 @@
 				{/each}
 			</ul>
 		{/if}
+		<button type="button" class="word add-folder" onclick={add}>+ Adicionar pasta…</button>
 		<p class="hint" id="group-hint">
 			{group
 				? 'A primeira pasta é a do grupo e fica. As outras vão junto com toda sessão aberta pelo + dele.'
-				: 'Escolha uma pasta ou várias de uma vez: toda sessão aberta pelo + do grupo nasce na primeira e trabalha também nas outras.'}
+				: 'Toda sessão aberta pelo + do grupo nasce na primeira pasta e trabalha também nas outras.'}
 		</p>
 		<label for="group-label">Nome</label>
 		<input
