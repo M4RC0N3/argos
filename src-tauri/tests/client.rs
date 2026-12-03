@@ -721,6 +721,7 @@ fn the_window_speaks_to_the_real_daemon() {
             folders: vec![],
             nonce: String::new(),
             auto_title: false,
+            group: None,
         })
         .unwrap();
     let Message::Reply { error, key, .. } = reply else {

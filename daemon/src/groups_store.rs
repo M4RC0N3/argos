@@ -1,13 +1,15 @@
 //! The groups of the rail, on disk: `home/groups.json`, private, replaced whole on every change,
-//! like the owners of the fronts (`front_store.rs`). The rule is `argos_core::groups`; the log
-//! says only that a group was made, renamed or taken away, by its id.
+//! like the owners of the fronts (`front_store.rs`). The rule is `argos_core::groups`; which
+//! group a session is in is kept in its record (`sessions.json`). The log says only that a group
+//! was made, changed or taken away, and that a session went in or out of one, by its id.
 
 use crate::platform::PrivateMode;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use argos_core::groups::{GONE, Groups, check_label};
+use crate::company_store::NO_SUCH_SESSION;
+use argos_core::groups::{GONE, Groups, NOT_THE_CENTRAL, check_label};
 use argos_core::launch::{FOLDERS_TOO_MANY, extra_folders, foreign_folder, real_folders};
 use argos_core::terminal::NOT_THE_WINDOW;
 
@@ -93,6 +95,13 @@ impl Daemon {
         self.publish(inner);
     }
 
+    /// The registry on disk, after a group changed which sessions are in it.
+    fn registry_saved(&self, inner: &Inner) {
+        if let Err(e) = crate::store::save(&self.paths.home, &inner.registry) {
+            eprintln!("argosd: o registro não foi gravado ({e})");
+        }
+    }
+
     /// The folders beyond a group's own, as a session's (`extra_folders`, `real_folders`,
     /// `foreign_folder`): whole paths, by their real paths, up to `FOLDERS_MAX`, none of another
     /// profile, the group's own and a repeated one left out.
@@ -112,9 +121,67 @@ impl Daemon {
         }
     }
 
+    /// The group `group` for the session `key`, which must be on the rail, not a central, and of
+    /// the group's profile; no group asked is no group.
+    fn group_for(
+        &self,
+        inner: &Inner,
+        key: &str,
+        group: Option<&str>,
+    ) -> Result<Option<String>, String> {
+        let table = self.profile_table().unwrap_or_default();
+        let r = inner.registry.get(key).ok_or(NO_SUCH_SESSION)?;
+        let Some(group) = group else { return Ok(None) };
+        if r.central {
+            return Err(NOT_THE_CENTRAL.to_string());
+        }
+        let found = inner.groups.for_session(group, table.of(&r.cwd))?;
+        Ok(Some(found.id.clone()))
+    }
+
+    /// The group a session about to be born in `cwd` asks for (a group's "+"): the window's only,
+    /// and of the folder's profile.
+    pub(crate) fn group_at_birth(
+        &self,
+        client: &Client,
+        asked: Credentials<'_>,
+        cwd: &str,
+        group: Option<&str>,
+    ) -> Result<Option<String>, String> {
+        let Some(group) = group else { return Ok(None) };
+        crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
+        let table = self.profile_table().unwrap_or_default();
+        let found = lock(&self.inner)
+            .groups
+            .for_session(group, table.of(cwd))
+            .map(|g| g.id.clone())?;
+        Ok(Some(found))
+    }
+
+    /// "Mover para o grupo" and "Tirar do grupo": the session goes into a group of its profile,
+    /// or out of every one. Kept in its record.
+    pub(crate) fn group_assign(
+        &self,
+        client: &Client,
+        asked: Credentials<'_>,
+        key: &str,
+        group: Option<&str>,
+    ) -> Result<(), String> {
+        crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
+        let mut inner = lock(&self.inner);
+        let group = self.group_for(&inner, key, group)?;
+        let said = group.clone().unwrap_or_else(|| "-".into());
+        if inner.registry.set_group(key, group) {
+            eprintln!("argosd: grupo {said} sessão {key}");
+            self.changed(&mut inner);
+        }
+        Ok(())
+    }
+
     /// "Novo grupo": `folder` by its real path, in the profile the rail shows, which must be the
-    /// folder's own (a group of one profile never holds the sessions of another), and the
-    /// folders its sessions also work in.
+    /// folder's own (a group of one profile never holds the sessions of another), the folders
+    /// its sessions also work in, and the session that is its first, when it is made from one.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn group_create(
         &self,
         client: &Client,
@@ -123,6 +190,7 @@ impl Daemon {
         label: &str,
         folder: &str,
         folders: &[String],
+        session: Option<&str>,
     ) -> Result<(), String> {
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
         let folder = real(folder).ok_or_else(|| format!("A pasta não existe: {folder}"))?;
@@ -137,8 +205,23 @@ impl Daemon {
         let folders = self.group_folders(&folder, folders)?;
         let id = uuid::Uuid::new_v4().to_string();
         let mut inner = lock(&self.inner);
+        if let Some(key) = session {
+            let r = inner.registry.get(key).ok_or(NO_SUCH_SESSION)?;
+            if r.central {
+                return Err(NOT_THE_CENTRAL.to_string());
+            }
+            if table.of(&r.cwd) != profile {
+                return Err(argos_core::groups::OTHER_PROFILE.to_string());
+            }
+        }
         inner.groups.add(&id, profile, label, &folder, &folders)?;
         eprintln!("argosd: grupo {id} criado");
+        if let Some(key) = session
+            && inner.registry.set_group(key, Some(id.clone()))
+        {
+            eprintln!("argosd: grupo {id} sessão {key}");
+            self.registry_saved(&inner);
+        }
         self.groups_changed(&mut inner);
         Ok(())
     }
@@ -177,6 +260,10 @@ impl Daemon {
         let mut inner = lock(&self.inner);
         inner.groups.remove(id)?;
         eprintln!("argosd: grupo {id} tirado");
+        // Its sessions go on, in no group: a group made later never takes them by its id.
+        if inner.registry.leave_group(id) {
+            self.registry_saved(&inner);
+        }
         self.groups_changed(&mut inner);
         Ok(())
     }

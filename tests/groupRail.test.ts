@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_GROUP, groupLabel, groupSections, provisionalName } from '../src/lib/groupRail';
+import { NO_GROUP, groupLabel, groupOptions, groupSections, provisionalName } from '../src/lib/groupRail';
 import type { Group, SessionView } from '../src/lib/types';
 
 const row = (key: string, extra: Partial<SessionView> = {}): SessionView => ({
@@ -64,6 +64,27 @@ describe('provisionalName', () => {
 		expect(provisionalName(home, [], '/Users/v')).toBe('sessao');
 		const central: Group = { ...loja, folder: '/w/central' };
 		expect(provisionalName(central, [], '/Users/v')).toBe('central-2');
+	});
+});
+
+describe('groupOptions', () => {
+	it('offers each other group of the row\'s profile, and the way out when it is in one', () => {
+		expect(groupOptions([loja, caixa, outro], row('a'))).toEqual([
+			{ id: 'group-to-g1', text: 'Mover para o grupo Loja', group: 'g1' },
+			{ id: 'group-to-g2', text: 'Mover para o grupo Caixa', group: 'g2' }
+		]);
+		expect(groupOptions([loja, caixa, outro], row('a', { group: 'g1' }))).toEqual([
+			{ id: 'group-to-g2', text: 'Mover para o grupo Caixa', group: 'g2' },
+			{ id: 'group-out', text: 'Tirar do grupo', group: null }
+		]);
+	});
+
+	it('says nothing for the central, for a profile with no group, and of a group that is gone', () => {
+		expect(groupOptions([loja], row('central', { central: true }))).toEqual([]);
+		expect(groupOptions([outro], row('a'))).toEqual([]);
+		expect(groupOptions([loja], row('a', { group: 'sumiu' }))).toEqual([
+			{ id: 'group-to-g1', text: 'Mover para o grupo Loja', group: 'g1' }
+		]);
 	});
 });
 

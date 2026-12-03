@@ -60,6 +60,10 @@ pub struct Record {
     /// born and resumed without `-n` until `adopt_title` takes the title. Written only while it waits.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub auto_title: bool,
+    /// The id of the group of the rail he put it in (`groups`): born by the group's "+", or moved
+    /// there from the window. Written only when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,6 +157,7 @@ impl Registry {
             paused: false,
             title: None,
             auto_title: false,
+            group: None,
         });
         Ok(self.records.last().expect("just pushed"))
     }
@@ -187,6 +192,7 @@ impl Registry {
                     paused: false,
                     title: None,
                     auto_title: false,
+                    group: None,
                 });
                 self.records.len() - 1
             }
@@ -232,6 +238,30 @@ impl Registry {
         self.records[i].asleep = false;
         self.records[i].paused = false;
         Ok(())
+    }
+
+    /// Puts the session in a group of the rail, or takes it out of every one; false for a key not
+    /// on the rail.
+    pub fn set_group(&mut self, key: &str, group: Option<String>) -> bool {
+        match self.records.iter_mut().find(|r| r.key == key) {
+            Some(r) => {
+                r.group = group;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// A group taken away: its sessions are in no group. True when one was in it.
+    pub fn leave_group(&mut self, group: &str) -> bool {
+        let mut any = false;
+        for r in &mut self.records {
+            if r.group.as_deref() == Some(group) {
+                r.group = None;
+                any = true;
+            }
+        }
+        any
     }
 
     /// A new name, under the same rule as a new session. The central keeps its name.
@@ -859,6 +889,24 @@ mod tests {
         assert_eq!(back.get("b").unwrap().closed_at, Some(100));
         let v0 = r#"{"v":1,"sessions":[{"key":"a","number":2,"name":"um","cwd":"/w","central":false,"claude_session_id":null,"created_at":0,"closed_at":null}]}"#;
         assert!(!Registry::from_json(v0).unwrap().get("a").unwrap().arriving);
+    }
+
+    #[test]
+    fn a_group_is_kept_written_only_when_there_is_one_and_leaves_with_the_group() {
+        let mut r = Registry::default();
+        let key = r
+            .add("k1".into(), "loja", "/w/loja", 1)
+            .unwrap()
+            .key
+            .clone();
+        assert!(!r.to_json().contains("\"group\""), "no group, no field");
+        assert!(r.set_group(&key, Some("g1".into())));
+        let back = Registry::from_json(&r.to_json()).unwrap();
+        assert_eq!(back.get(&key).unwrap().group.as_deref(), Some("g1"));
+        assert!(!r.leave_group("g2"));
+        assert!(r.leave_group("g1"));
+        assert_eq!(r.get(&key).unwrap().group, None);
+        assert!(!r.set_group("fora-do-trilho", Some("g1".into())));
     }
 
     #[test]

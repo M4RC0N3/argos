@@ -886,6 +886,7 @@ pub(crate) fn create(
         folders,
         nonce: String::new(),
         auto_title: false,
+        group: None,
     };
     match conn.reply(2, create) {
         Ok((None, Some(key))) => Ok((name, key)),

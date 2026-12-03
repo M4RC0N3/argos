@@ -345,30 +345,37 @@ describe('the sessions store', () => {
 		]);
 	});
 
-	test('a group\'s "+" opens a session in its folder, in its other folders too, waiting for its title', async () => {
+	test('a group\'s "+" opens a session in its folder and in the group, in its other folders too, waiting for its title', async () => {
 		const { store, asked, replies } = started();
 		replies.push({ error: null, key: 'k5' }, { error: null, key: 'k6' });
 		const loja = { id: 'g1', profile: 'workspace', label: 'Loja', folder: '/Users/v/loja' };
 		expect(await store.createIn(loja, '/Users/v')).toBeNull();
 		await store.createIn({ ...loja, folders: ['/Users/v/api'] }, '/Users/v');
 		expect(asked).toEqual([
-			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', auto_title: true },
-			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', folders: ['/Users/v/api'], auto_title: true }
+			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', auto_title: true, group: 'g1' },
+			{ op: 'create', name: 'loja', cwd: '/Users/v/loja', folders: ['/Users/v/api'], auto_title: true, group: 'g1' }
 		]);
 	});
 
 	test('the groups go by their own lines, the folders only when there are some', async () => {
 		const { store, asked, replies } = started();
-		replies.push(...Array.from({ length: 4 }, () => ({ error: null, key: null })));
+		replies.push(...Array.from({ length: 7 }, () => ({ error: null, key: null })));
 		await store.groupCreate('workspace', 'Loja', '/Users/v/loja');
 		await store.groupCreate('workspace', 'Caixa', '/Users/v/caixa', ['/Users/v/api']);
 		await store.groupEdit('g1', 'Loja nova', ['/Users/v/docs']);
 		await store.groupRemove('g1');
+		// Made from a row, the group has it; a row goes into a group and out of every one.
+		await store.groupCreate('workspace', 'Cadastro', '/Users/v/loja', [], 'k2');
+		await store.groupAssign('k3', 'g2');
+		await store.groupAssign('k3', null);
 		expect(asked).toEqual([
 			{ op: 'group_create', profile: 'workspace', label: 'Loja', folder: '/Users/v/loja' },
 			{ op: 'group_create', profile: 'workspace', label: 'Caixa', folder: '/Users/v/caixa', folders: ['/Users/v/api'] },
 			{ op: 'group_edit', group: 'g1', label: 'Loja nova', folders: ['/Users/v/docs'] },
-			{ op: 'group_remove', group: 'g1' }
+			{ op: 'group_remove', group: 'g1' },
+			{ op: 'group_create', profile: 'workspace', label: 'Cadastro', folder: '/Users/v/loja', session: 'k2' },
+			{ op: 'group_assign', key: 'k3', group: 'g2' },
+			{ op: 'group_assign', key: 'k3', group: null }
 		]);
 	});
 

@@ -203,13 +203,15 @@ export interface SessionsStore extends Readable<SessionsState> {
 	listPages(key: string, before: number | null): Promise<string | null>;
 	/** "Novo perfil" (slice 3 part D): the `profile_create` line; argosd's refusal, or null. */
 	profileCreate(body: object): Promise<string | null>;
-	/** "Novo grupo": a folder with a label in `profile` (the window's alone); argosd's refusal, or null. */
-	groupCreate(profile: string, label: string, folder: string, folders?: string[]): Promise<string | null>;
+	/** "Novo grupo": a label in `profile` with the folder of its "+" (the window's alone), and the session that is its first, when made from one; argosd's refusal, or null. */
+	groupCreate(profile: string, label: string, folder: string, folders?: string[], session?: string): Promise<string | null>;
+	/** "Mover para o grupo" and "Tirar do grupo" (null): the session goes into a group of its profile, or out of every one. */
+	groupAssign(key: string, group: string | null): Promise<string | null>;
 	/** "Editar grupo": its label and the folders beyond its own. */
 	groupEdit(group: string, label: string, folders: string[]): Promise<string | null>;
-	/** Takes the group away; its sessions stay. */
+	/** Takes the group away; its sessions stay, in no group. */
 	groupRemove(group: string): Promise<string | null>;
-	/** A group's "+": a new session born at once in its folder, working in its other folders too, with the first free name it suggests. It waits for the title Claude Code gives it from the first prompt (`auto_title`). */
+	/** A group's "+": a new session born at once in its folder and in the group, working in its other folders too, with the first free name it suggests. It waits for the title Claude Code gives it from the first prompt (`auto_title`). */
 	createIn(group: Group, home: string): Promise<string | null>;
 	/** He put it back: the refusal's phrase, or null. */
 	pendingRestore(id: string): Promise<string | null>;
@@ -508,7 +510,8 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		cwd: string,
 		resume?: string,
 		folders: string[] = [],
-		autoTitle = false
+		autoTitle = false,
+		group?: string
 	): Promise<string | null> {
 		// Each field goes only when it says something: the line without them is the one of before.
 		const reply = await t.request({
@@ -517,7 +520,8 @@ export function createSessionsStore(t: Transport): SessionsStore {
 			cwd,
 			...(resume ? { resume } : {}),
 			...(folders.length ? { folders } : {}),
-			...(autoTitle ? { auto_title: true } : {})
+			...(autoTitle ? { auto_title: true } : {}),
+			...(group ? { group } : {})
 		});
 		if (!reply.error && reply.key) select(reply.key);
 		return reply.error;
@@ -649,13 +653,14 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		listBoard: (profile, open) => ask(open === null ? { op: 'board', profile } : { op: 'board', profile, open }),
 		listPages: (key, before) => ask(before === null ? { op: 'pages', key } : { op: 'pages', key, before }),
 		profileCreate: (body) => ask(body),
-		groupCreate: (profile, label, folder, folders = []) =>
-			ask({ op: 'group_create', profile, label, folder, ...(folders.length ? { folders } : {}) }),
+		groupCreate: (profile, label, folder, folders = [], session) =>
+			ask({ op: 'group_create', profile, label, folder, ...(folders.length ? { folders } : {}), ...(session ? { session } : {}) }),
+		groupAssign: (key, group) => ask({ op: 'group_assign', key, group }),
 		groupEdit: (group, label, folders) => ask({ op: 'group_edit', group, label, folders }),
 		groupRemove: (group) => ask({ op: 'group_remove', group }),
 		// Born with no name: Claude Code titles it from the first prompt, and the row takes that title.
 		createIn: (group, home) =>
-			create(provisionalName(group, get(state).sessions, home), group.folder, undefined, group.folders ?? [], true),
+			create(provisionalName(group, get(state).sessions, home), group.folder, undefined, group.folders ?? [], true, group.id),
 		pendingRestore: (id) => ask({ op: 'pending_restore', item: id }),
 		pendingClear: (ids) => ask({ op: 'pending_clear', items: ids }),
 		// The window's socket client puts in its connection's nonce, as for the column terminal.

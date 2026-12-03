@@ -1,11 +1,10 @@
-//! Groups of the rail: a folder with a label, in a profile. A session is in the group whose
-//! folder holds its `cwd`, the longest one when groups nest, as a folder is in a profile
-//! (`profile::ProfileTable::of`): nothing about the group is written in the session's record, so
-//! taking a group away closes nothing and moves nothing.
+//! Groups of the rail: a label in a profile, with the folder its "+" opens a session in. A session
+//! is in the group he put it in: born by the group's "+", or moved there from the window. That
+//! is kept in the session's record (`registry::Record::group`), so a session opened in the same
+//! folder some other way stays out of it, and two groups may share a folder. Taking a group away
+//! closes nothing: its sessions go on, in no group.
 
 use serde::{Deserialize, Serialize};
-
-use crate::profile::within;
 
 /// The version of `groups.json`; a file of another version is not read.
 pub const FILE_VERSION: u32 = 1;
@@ -15,6 +14,8 @@ pub const LABEL_MAX: usize = 40;
 
 pub const BAD_LABEL: &str = "O nome do grupo vai de 1 a 40 caracteres, numa linha só.";
 pub const GONE: &str = "Esse grupo não existe mais.";
+pub const OTHER_PROFILE: &str = "Esse grupo é de outro perfil.";
+pub const NOT_THE_CENTRAL: &str = "A central não entra em grupo.";
 
 /// A group as `groups.json` keeps it and the window gets it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -23,8 +24,7 @@ pub struct Group {
     /// The perfis id of its folder, when it was made.
     pub profile: String,
     pub label: String,
-    /// Its folder, by its real path: where a session of its "+" is born, and what says which
-    /// sessions are in it.
+    /// Its folder, by its real path: where a session of its "+" is born.
     pub folder: String,
     /// The folders its sessions also work in (`--add-dir`), by their real paths, as a session's
     /// own (`launch::extra_folders`, up to `FOLDERS_MAX`). Written only when there is one.
@@ -84,18 +84,17 @@ impl Groups {
         serde_json::to_string_pretty(&file).expect("groups serialize")
     }
 
-    /// The group of a session of `profile` working in `cwd`: the one of that profile whose folder
-    /// holds it, the longest when they nest; none outside every group.
-    pub fn of(&self, cwd: &str, profile: &str) -> Option<&Group> {
-        let cwd = cwd.trim_end_matches('/');
-        self.groups
-            .iter()
-            .filter(|g| g.profile == profile && within(cwd, g.folder.trim_end_matches('/')))
-            .max_by_key(|g| g.folder.len())
+    /// The group `id` for a session of `profile`: refused when it is gone or of another profile.
+    pub fn for_session(&self, id: &str, profile: &str) -> Result<&Group, String> {
+        let group = self.get(id).ok_or_else(|| GONE.to_string())?;
+        if group.profile != profile {
+            return Err(OTHER_PROFILE.to_string());
+        }
+        Ok(group)
     }
 
     /// A new group. `folder` is already by its real path and of `profile`: the caller checked it.
-    /// The same folder twice in a profile is refused, with the group that has it.
+    /// Two groups may have the same folder: what is in each is what he put there.
     pub fn add(
         &mut self,
         id: &str,
@@ -106,13 +105,6 @@ impl Groups {
     ) -> Result<(), String> {
         let label = check_label(label)?;
         let folder = folder.trim_end_matches('/');
-        if let Some(had) = self
-            .groups
-            .iter()
-            .find(|g| g.profile == profile && g.folder.trim_end_matches('/') == folder)
-        {
-            return Err(format!("A pasta {folder} já é do grupo {}.", had.label));
-        }
         self.groups.push(Group {
             id: id.to_string(),
             profile: profile.to_string(),
@@ -124,7 +116,7 @@ impl Groups {
     }
 
     /// "Editar grupo": its label and the folders beyond its own (already checked and by their
-    /// real paths, as in `add`). Its folder stays: it says which sessions are in it.
+    /// real paths, as in `add`). Its folder stays.
     pub fn edit(&mut self, id: &str, label: &str, folders: &[String]) -> Result<(), String> {
         let label = check_label(label)?;
         let group = self
@@ -141,7 +133,7 @@ impl Groups {
         self.groups.iter().find(|g| g.id == id)
     }
 
-    /// Takes the group away; its sessions stay as they are, out of every group or in a wider one.
+    /// Takes the group away; the caller takes its sessions out of it (`Registry::leave_group`).
     pub fn remove(&mut self, id: &str) -> Result<(), String> {
         let before = self.groups.len();
         self.groups.retain(|g| g.id != id);
@@ -170,31 +162,18 @@ mod tests {
     }
 
     #[test]
-    fn a_session_is_in_the_longest_group_that_holds_its_folder() {
+    fn a_group_takes_a_session_of_its_profile_only() {
         let g = two();
-        assert_eq!(g.of("/w/rumo/garcomia-core/src", "rumo").unwrap().id, "b");
-        assert_eq!(g.of("/w/rumo/garcomia-core", "rumo").unwrap().id, "b");
-        assert_eq!(g.of("/w/rumo/argos", "rumo").unwrap().id, "a");
-        assert_eq!(g.of("/w/rumo", "rumo").unwrap().id, "a");
+        assert_eq!(g.for_session("a", "rumo").unwrap().id, "a");
+        assert_eq!(g.for_session("a", "pessoal"), Err(OTHER_PROFILE.into()));
+        assert_eq!(g.for_session("x", "rumo"), Err(GONE.into()));
     }
 
     #[test]
-    fn a_folder_is_held_by_path_component_and_only_in_its_profile() {
-        let g = two();
-        assert!(g.of("/w/rumo-old", "rumo").is_none());
-        assert!(g.of("/w", "rumo").is_none());
-        assert!(g.of("/w/rumo/argos", "pessoal").is_none());
-    }
-
-    #[test]
-    fn the_same_folder_twice_in_a_profile_is_refused() {
+    fn two_groups_may_have_the_same_folder() {
         let mut g = two();
-        assert_eq!(
-            g.add("c", "rumo", "outro", "/w/rumo/", &[]),
-            Err("A pasta /w/rumo já é do grupo Rumo.".into())
-        );
-        // In another profile the folder is free.
-        assert_eq!(g.add("c", "pessoal", "outro", "/w/rumo", &[]), Ok(()));
+        assert_eq!(g.add("c", "rumo", "outro", "/w/rumo/", &[]), Ok(()));
+        assert_eq!(g.groups[2].folder, "/w/rumo");
     }
 
     #[test]
@@ -218,14 +197,10 @@ mod tests {
         g.edit("b", "Garçom", &["/w/rumo/argos".into()]).unwrap();
         assert_eq!(g.groups[1].label, "Garçom");
         assert_eq!(g.groups[1].folders, ["/w/rumo/argos"]);
-        // Its own folder stays: the sessions in it are the same.
-        assert_eq!(g.of("/w/rumo/garcomia-core", "rumo").unwrap().id, "b");
-        // A folder beyond it says nothing about which group a session is in.
-        assert_eq!(g.of("/w/rumo/argos", "rumo").unwrap().id, "a");
+        // Its own folder stays.
+        assert_eq!(g.groups[1].folder, "/w/rumo/garcomia-core");
         assert_eq!(g.edit("x", "y", &[]), Err(GONE.into()));
         g.remove("b").unwrap();
-        // Its session falls to the wider group.
-        assert_eq!(g.of("/w/rumo/garcomia-core", "rumo").unwrap().id, "a");
         assert_eq!(g.remove("b"), Err(GONE.into()));
     }
 

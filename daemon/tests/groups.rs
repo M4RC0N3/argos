@@ -1,5 +1,5 @@
-//! Groups of the rail: the window makes, renames and takes away a group, a folder with a label,
-//! and each session is in the group whose folder holds its own.
+//! Groups of the rail: the window makes, changes and takes away a group, a label with the folder
+//! its "+" opens a session in, and each session is in the group he put it in.
 
 mod support;
 
@@ -21,8 +21,37 @@ fn make(label: &str, folder: &str) -> Request {
         label: label.into(),
         folder: folder.into(),
         folders: vec![],
+        session: None,
         nonce: String::new(),
     }
+}
+
+fn born_in(c: &mut support::TestClient, name: &str, cwd: &str, group: &str) -> Message {
+    c.request(Request::Create {
+        name: name.into(),
+        cwd: cwd.into(),
+        resume: None,
+        prompt: None,
+        folders: vec![],
+        nonce: String::new(),
+        auto_title: false,
+        group: Some(group.into()),
+    })
+}
+
+fn assign(c: &mut support::TestClient, key: &str, group: Option<&str>) -> Option<String> {
+    reply_error(&c.request(Request::GroupAssign {
+        key: key.into(),
+        group: group.map(String::from),
+        nonce: String::new(),
+    }))
+}
+
+fn group_of(c: &mut support::TestClient, key: &str, group: Option<&str>) {
+    c.next_sessions(|s| {
+        s.iter()
+            .any(|v| v.key == key && v.group.as_deref() == group)
+    });
 }
 
 fn groups_heard(c: &mut support::TestClient, pred: impl Fn(&[Group]) -> bool) -> Vec<Group> {
@@ -36,7 +65,7 @@ fn groups_heard(c: &mut support::TestClient, pred: impl Fn(&[Group]) -> bool) ->
 }
 
 #[test]
-fn a_session_in_the_folder_of_a_group_is_in_it() {
+fn a_session_is_in_the_group_it_was_born_or_put_in_not_in_its_folder_s() {
     let d = TestDaemon::start(Opts::default());
     let loja = folder(&d, "loja");
     let mut c = d.client();
@@ -46,17 +75,89 @@ fn a_session_in_the_folder_of_a_group_is_in_it() {
     assert_eq!(groups[0].folder, loja);
     let id = groups[0].id.clone();
 
-    let inside = folder(&d, "loja/api");
-    let key = c.create("na-loja", &inside);
-    let outside = c.create("fora", &d.work_str());
+    // Born by the group's "+": in it. Opened in the same folder some other way: in none.
+    let born = born_in(&mut c, "pelo-mais", &loja, &id);
+    assert_eq!(reply_error(&born), None);
+    let key = support::reply_key(&born).unwrap();
+    let same_folder = c.create("na-mesma-pasta", &loja);
     let sessions = c.next_sessions(|s| s.len() >= 2);
     let of = |k: &str| sessions.iter().find(|s| s.key == k).unwrap().group.clone();
     assert_eq!(of(&key), Some(id.clone()));
-    assert_eq!(of(&outside), None);
+    assert_eq!(of(&same_folder), None);
 
-    // The file keeps it for the next life of the argosd.
+    // Moved in, wherever its folder is, and out again.
+    let elsewhere = c.create("fora", &d.work_str());
+    assert_eq!(assign(&mut c, &elsewhere, Some(&id)), None);
+    group_of(&mut c, &elsewhere, Some(&id));
+    assert_eq!(assign(&mut c, &elsewhere, None), None);
+    group_of(&mut c, &elsewhere, None);
+
+    // The files keep both for the next life of the argosd.
     let text = fs::read_to_string(d.paths.home.join("groups.json")).unwrap();
     assert!(text.contains(&id), "{text}");
+    let text = fs::read_to_string(d.paths.home.join("sessions.json")).unwrap();
+    assert_eq!(
+        text.matches(&format!("\"group\":\"{id}\"")).count(),
+        1,
+        "{text}"
+    );
+}
+
+#[test]
+fn a_group_made_from_a_session_has_it_and_two_groups_share_a_folder() {
+    let d = TestDaemon::start(Opts::default());
+    let loja = folder(&d, "loja");
+    let mut c = d.client();
+    let key = c.create("cadastro", &loja);
+    let other = c.create("api", &loja);
+    let mut from = make("Cadastro", &loja);
+    if let Request::GroupCreate { session, .. } = &mut from {
+        *session = Some(key.clone());
+    }
+    assert_eq!(reply_error(&c.request(from)), None);
+    // One line of the rail says the group and the session in it.
+    let Message::Sessions {
+        sessions, groups, ..
+    } = c.next_matching(
+        |m| matches!(m, Message::Sessions { groups, .. } if !groups.is_empty()),
+        support::TIMEOUT,
+    )
+    else {
+        unreachable!()
+    };
+    let id = groups[0].id.clone();
+    let first = sessions.iter().find(|v| v.key == key).unwrap();
+    assert_eq!(first.group, Some(id.clone()));
+    // A second group of the same folder, for another subject.
+    assert_eq!(reply_error(&c.request(make("API", &loja))), None);
+    let groups = groups_heard(&mut c, |g| g.len() == 2);
+    assert_eq!(assign(&mut c, &other, Some(&groups[1].id)), None);
+    let sessions = c.next_sessions(|s| s.iter().any(|v| v.key == other && v.group.is_some()));
+    let of = |k: &str| sessions.iter().find(|s| s.key == k).unwrap().group.clone();
+    assert_eq!(of(&key), Some(id));
+    assert_eq!(of(&other), Some(groups[1].id.clone()));
+}
+
+#[test]
+fn a_group_that_is_gone_and_a_session_that_is_gone_are_refused() {
+    let d = TestDaemon::start(Opts::default());
+    let loja = folder(&d, "loja");
+    let mut c = d.client();
+    let key = c.create("na-loja", &loja);
+    assert_eq!(
+        assign(&mut c, &key, Some("nenhum")).as_deref(),
+        Some(argos_core::groups::GONE)
+    );
+    assert_eq!(
+        reply_error(&born_in(&mut c, "outra", &loja, "nenhum")).as_deref(),
+        Some(argos_core::groups::GONE)
+    );
+    c.request(make("Loja", &loja));
+    let id = groups_heard(&mut c, |g| !g.is_empty())[0].id.clone();
+    assert_eq!(
+        assign(&mut c, "fora-do-trilho", Some(&id)).as_deref(),
+        Some("Essa sessão não existe mais.")
+    );
 }
 
 #[test]
@@ -67,6 +168,8 @@ fn rename_and_remove_reach_the_rail_and_the_sessions_stay() {
     c.request(make("Loja", &loja));
     let id = groups_heard(&mut c, |g| !g.is_empty())[0].id.clone();
     let key = c.create("na-loja", &loja);
+    assert_eq!(assign(&mut c, &key, Some(&id)), None);
+    group_of(&mut c, &key, Some(&id));
 
     let renamed = c.request(Request::GroupEdit {
         group: id.clone(),
@@ -102,16 +205,12 @@ fn what_cannot_be_a_group_is_refused() {
         reply_error(&c.request(make("  ", &loja))).as_deref(),
         Some(argos_core::groups::BAD_LABEL)
     );
-    c.request(make("Loja", &loja));
-    assert_eq!(
-        reply_error(&c.request(make("Outra", &loja))).as_deref(),
-        Some(format!("A pasta {loja} já é do grupo Loja.").as_str())
-    );
     let other = Request::GroupCreate {
         profile: "pessoal".into(),
         label: "Loja".into(),
         folder: loja.clone(),
         folders: vec![],
+        session: None,
         nonce: String::new(),
     };
     assert_eq!(
@@ -144,6 +243,7 @@ fn a_group_keeps_the_folders_its_sessions_also_work_in() {
         label: "Loja".into(),
         folder: loja.clone(),
         folders: vec![api.clone(), loja.clone(), format!("{api}/")],
+        session: None,
         nonce: String::new(),
     });
     assert_eq!(reply_error(&reply), None);
@@ -160,10 +260,6 @@ fn a_group_keeps_the_folders_its_sessions_also_work_in() {
     assert_eq!(reply_error(&edited), None);
     let groups = groups_heard(&mut c, |g| g.first().is_some_and(|g| g.folders.len() == 2));
     assert_eq!(groups[0].folders, [docs.clone(), api.clone()]);
-    // A session in a folder beyond the group's own is not in it.
-    let key = c.create("na-api", &api);
-    let sessions = c.next_sessions(|s| s.iter().any(|v| v.key == key));
-    assert_eq!(sessions.iter().find(|v| v.key == key).unwrap().group, None);
 }
 
 #[test]
@@ -177,6 +273,7 @@ fn the_folders_of_a_group_are_refused_as_a_session_s() {
         label: "Loja".into(),
         folder: loja.clone(),
         folders,
+        session: None,
         nonce: String::new(),
     };
     assert_eq!(

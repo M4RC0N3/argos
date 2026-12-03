@@ -1,7 +1,7 @@
 // The rail by groups: each group of the shown profile is a section with its own "+", in the order
 // they were made, then "Sem grupo" with the rest. Which group a row is in is argosd's word
-// (`group` in the row, the longest folder that holds its own); a profile with no group keeps the
-// one plain list.
+// (`group` in the row): the one he put it in, by the group's "+" or by the row's menu, never its
+// folder's. A profile with no group keeps the one plain list.
 
 import type { RailGroup } from './companyRail';
 import { suggestion } from './newSession';
@@ -29,6 +29,24 @@ export function groupSections(rows: SessionView[], groups: Group[], profile: str
 	const loose = rest.filter((r) => !r.group || !ids.has(r.group));
 	if (loose.length) sections.push({ label: NO_GROUP, count: '', rows: loose });
 	return sections;
+}
+
+/** One line of a row's menu: into `group`, or out of every one (null). */
+export interface GroupOption { id: string; text: string; group: string | null }
+
+/**
+ * What a row's menu says of the groups: "Mover para o grupo …" for each group of its profile it
+ * is not in, in their order, then "Tirar do grupo" when it is in one. None for the central.
+ */
+export function groupOptions(groups: Group[], s: SessionView): GroupOption[] {
+	if (s.central) return [];
+	const mine = groupsOf(groups, s.profile);
+	const inOne = !!s.group && mine.some((g) => g.id === s.group);
+	const options: GroupOption[] = mine
+		.filter((g) => g.id !== s.group)
+		.map((g) => ({ id: `group-to-${g.id}`, text: `Mover para o grupo ${g.label}`, group: g.id }));
+	if (inOne) options.push({ id: 'group-out', text: 'Tirar do grupo', group: null });
+	return options;
 }
 
 /**

@@ -22,6 +22,7 @@ fn create(c: &mut TestClient, name: &str, cwd: &str, auto_title: bool) -> String
         folders: vec![],
         nonce: String::new(),
         auto_title,
+        group: None,
     });
     assert_eq!(reply_error(&reply), None);
     let key = reply_key(&reply).unwrap();

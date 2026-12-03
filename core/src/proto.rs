@@ -46,6 +46,10 @@ pub enum Request {
         /// `name` is kept until the title comes. Left out when false.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         auto_title: bool,
+        /// The id of the group of the rail it is born in (a group's "+"), of its own profile. The
+        /// window's only; left out when there is none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        group: Option<String>,
     },
     Attach {
         key: String,
@@ -343,8 +347,8 @@ pub enum Request {
         #[serde(default)]
         nonce: String,
     },
-    /// "Novo grupo": a folder with a label in `profile`, whose sessions the rail shows together.
-    /// Only the window's, with this connection's nonce.
+    /// "Novo grupo": a label in `profile` with the folder its "+" opens a session in. The rail
+    /// shows together the sessions he put in it. Only the window's, with this connection's nonce.
     GroupCreate {
         profile: String,
         label: String,
@@ -352,6 +356,19 @@ pub enum Request {
         /// The folders its sessions also work in, as a session's own; left out when there is none.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         folders: Vec<String>,
+        /// The key of a session of `profile` that is its first ("Criar grupo com esta
+        /// sessão"); left out when there is none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session: Option<String>,
+        #[serde(default)]
+        nonce: String,
+    },
+    /// Puts the session `key` in a group of its profile, or takes it out of every one
+    /// (`group: null`). The window only.
+    GroupAssign {
+        key: String,
+        #[serde(default)]
+        group: Option<String>,
         #[serde(default)]
         nonce: String,
     },
@@ -365,7 +382,7 @@ pub enum Request {
         #[serde(default)]
         nonce: String,
     },
-    /// Takes a group away; its sessions stay. The window only.
+    /// Takes a group away; its sessions stay, in no group. The window only.
     GroupRemove {
         group: String,
         #[serde(default)]
@@ -830,8 +847,8 @@ pub struct SessionView {
     /// In the pause that holds, frozen or closed by it (`pause`); none from an argosd before it.
     #[serde(default)]
     pub paused: Option<PausedAs>,
-    /// The id of the group its folder is in (`groups::Groups::of`); none outside every group and
-    /// from an argosd before the groups.
+    /// The id of the group he put it in (`registry::Record::group`), when that group is still
+    /// there; none outside every group and from an argosd before the groups.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
     /// The words the rail shows in place of its name: the title Claude Code gave the conversation
@@ -902,6 +919,7 @@ mod tests {
                 folders: vec![],
                 nonce: String::new(),
                 auto_title: false,
+                group: None,
             },
             Request::Show { key: key() },
             Request::Attach {
@@ -1224,9 +1242,28 @@ mod tests {
                 label: "Garçom".into(),
                 folder: "/w/g".into(),
                 folders: vec![],
+                session: None,
                 nonce: "n".into(),
             }
         );
+        // A session goes into a group, or out of every one, and is born in one.
+        let line = decode_client(r#"{"id":4,"op":"group_assign","key":"k","group":"g1"}"#).unwrap();
+        assert_eq!(
+            line.request,
+            Request::GroupAssign {
+                key: "k".into(),
+                group: Some("g1".into()),
+                nonce: String::new(),
+            }
+        );
+        let line = decode_client(r#"{"id":4,"op":"group_assign","key":"k","group":null}"#).unwrap();
+        assert!(matches!(
+            line.request,
+            Request::GroupAssign { group: None, .. }
+        ));
+        let line =
+            decode_client(r#"{"id":5,"op":"create","name":"a","cwd":"/x","group":"g1"}"#).unwrap();
+        assert!(matches!(line.request, Request::Create { group: Some(g), .. } if g == "g1"));
         let none = encode(&Message::Sessions {
             sessions: vec![],
             outside: vec![],
@@ -1271,6 +1308,7 @@ mod tests {
                 folders: vec![],
                 nonce: String::new(),
                 auto_title: false,
+                group: None,
             }
         );
         let id = "f2a9c4e7-1b3d-4f6e-9a8c-2d4b6f8e0a17";

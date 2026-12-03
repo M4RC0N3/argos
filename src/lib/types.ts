@@ -49,13 +49,13 @@ export interface SessionView {
 	forked?: boolean;
 	/** In the pause that holds: its tree stopped where it was, or closed at rest by it; absent from an argosd before the pause. */
 	paused?: 'frozen' | 'closed' | null;
-	/** The id of the group its folder is in (`groups`); absent outside every group and from an argosd before them. */
+	/** The id of the group he put it in (`groups`), by the group's "+" or the row's menu; absent outside every group and from an argosd before them. */
 	group?: string | null;
 	/** The title Claude Code gave the conversation of a row born with no name, shown in place of the name; absent for a row he named. */
 	title?: string | null;
 }
 
-/** A group of the rail: a folder with a label, in a profile (`argos_core::groups::Group`). */
+/** A group of the rail: a label in a profile, with the folder its "+" opens a session in (`argos_core::groups::Group`). */
 export interface Group {
 	id: string;
 	profile: string;

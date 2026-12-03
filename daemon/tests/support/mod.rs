@@ -697,6 +697,7 @@ impl TestClient {
         | Request::ProfileCreate { nonce, .. }
         | Request::GroupCreate { nonce, .. }
         | Request::GroupEdit { nonce, .. }
+        | Request::GroupAssign { nonce, .. }
         | Request::GroupRemove { nonce, .. }
         | Request::Asks { nonce, .. }
         | Request::Pages { nonce, .. }
@@ -1002,6 +1003,7 @@ impl TestClient {
             folders: vec![],
             nonce: String::new(),
             auto_title: false,
+            group: None,
         })
     }
 
@@ -1014,6 +1016,7 @@ impl TestClient {
             folders: vec![],
             nonce: String::new(),
             auto_title: false,
+            group: None,
         });
         assert_eq!(reply_error(&reply), None);
         reply_key(&reply).expect("a new session has a key")

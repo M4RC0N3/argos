@@ -383,6 +383,7 @@ impl Daemon {
                         Some(&mail::opening(&letter)),
                         &[],
                         false,
+                        None,
                     )
                     .map(|key| (name, key))
                 });

@@ -518,19 +518,24 @@ impl Daemon {
                 folders,
                 nonce,
                 auto_title,
+                group,
             } => {
                 let asked = Credentials { fd, nonce: &nonce };
-                let result = self.may_take_name(client, asked, &name).and_then(|()| {
-                    self.create(
-                        &name,
-                        &cwd,
-                        resume.as_deref(),
-                        prompt.as_deref(),
-                        &folders,
-                        auto_title,
-                    )
-                    .map(Some)
-                });
+                let result = self
+                    .may_take_name(client, asked, &name)
+                    .and_then(|()| self.group_at_birth(client, asked, &cwd, group.as_deref()))
+                    .and_then(|group| {
+                        self.create(
+                            &name,
+                            &cwd,
+                            resume.as_deref(),
+                            prompt.as_deref(),
+                            &folders,
+                            auto_title,
+                            group,
+                        )
+                        .map(Some)
+                    });
                 // A row a program opened with a prompt: that prompt is not his (livro).
                 if let (Ok(Some(key)), Some(prompt)) = (&result, &prompt)
                     && terminal::the_window(client, asked).is_err()
@@ -786,10 +791,24 @@ impl Daemon {
                 label,
                 folder,
                 folders,
+                session,
                 nonce,
             } => {
                 let asked = Credentials { fd, nonce: &nonce };
-                let result = self.group_create(client, asked, &profile, &label, &folder, &folders);
+                let result = self.group_create(
+                    client,
+                    asked,
+                    &profile,
+                    &label,
+                    &folder,
+                    &folders,
+                    session.as_deref(),
+                );
+                client.reply(id, result.map(|()| None));
+            }
+            Request::GroupAssign { key, group, nonce } => {
+                let asked = Credentials { fd, nonce: &nonce };
+                let result = self.group_assign(client, asked, &key, group.as_deref());
                 client.reply(id, result.map(|()| None));
             }
             Request::GroupEdit {
@@ -941,6 +960,7 @@ impl Daemon {
     /// A new session: the name by the registry's rules, then the process, in `cwd`. Born with a
     /// first prompt (the clock's reminder), or resuming a conversation: linked at birth, and,
     /// while that conversation is open outside argos, kept closed and arriving instead of opened.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn create(
         &self,
         name: &str,
@@ -949,6 +969,7 @@ impl Daemon {
         prompt: Option<&str>,
         folders: &[String],
         auto_title: bool,
+        group: Option<String>,
     ) -> Result<String, String> {
         if resume.is_some() && prompt.is_some() {
             return Err(RESUME_WITH_PROMPT.into());
@@ -972,6 +993,7 @@ impl Daemon {
             .map_err(|e| e.message().to_string())?;
         if let Some(r) = inner.registry.records.iter_mut().find(|r| r.key == key) {
             r.folders = folders;
+            r.group = group;
         }
         // A resumed conversation already has its title: only one born here waits for one.
         let auto_title = auto_title && resume.is_none();
@@ -1682,9 +1704,10 @@ impl Daemon {
                             .and_then(|id| inner.conversations.get(id).copied()),
                     ),
                     paused: inner.paused_as(&r.key, open),
-                    group: inner
-                        .groups
-                        .of(&r.cwd, table.of(&r.cwd))
+                    group: r
+                        .group
+                        .as_deref()
+                        .and_then(|g| inner.groups.for_session(g, table.of(&r.cwd)).ok())
                         .map(|g| g.id.clone()),
                     title: r.title.clone(),
                 }
@@ -2033,7 +2056,15 @@ pub(crate) mod tests {
         // The pause's file as argosd loads it at start: none yet, and writable.
         lock(&d.inner).pause = crate::pause::load(&d.paths.home, now());
         let key = d
-            .create("ativa", &work.display().to_string(), None, None, &[], false)
+            .create(
+                "ativa",
+                &work.display().to_string(),
+                None,
+                None,
+                &[],
+                false,
+                None,
+            )
             .unwrap();
         let session = lock(&d.inner).sessions.get(&key).cloned().unwrap();
         assert!(comes_true(Duration::from_secs(5), || session

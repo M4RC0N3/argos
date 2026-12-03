@@ -199,6 +199,7 @@ impl Client {
             | Request::ProfileCreate { nonce, .. }
             | Request::GroupCreate { nonce, .. }
             | Request::GroupEdit { nonce, .. }
+            | Request::GroupAssign { nonce, .. }
             | Request::GroupRemove { nonce, .. }
             | Request::Asks { nonce, .. }
             | Request::Pages { nonce, .. }

@@ -319,6 +319,7 @@ fn signal(id: u64, d: &OwnDaemon) -> ClientLine {
             folders: vec![],
             nonce: String::new(),
             auto_title: false,
+            group: None,
         },
     )
 }

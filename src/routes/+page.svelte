@@ -49,7 +49,7 @@
 		type PageReading
 	} from '$lib/column';
 	import { assignmentOptions, centralRail, railGroups } from '$lib/companyRail';
-	import { groupSections } from '$lib/groupRail';
+	import { groupOptions, groupSections } from '$lib/groupRail';
 	import { railOf } from '$lib/panorama';
 	import { afterDrop, dropNotice } from '$lib/drop';
 	import {
@@ -160,8 +160,8 @@
 		| { kind: 'end'; session: SessionView }
 		| { kind: 'dismiss'; session: SessionView }
 		| { kind: 'bring'; outside: OutsideView }
-		// "Novo grupo" (no group) or "Editar grupo".
-		| { kind: 'group'; group: Group | null; folder: string };
+		// "Novo grupo" (no group; `session` is its first, when made from a row) or "Editar grupo".
+		| { kind: 'group'; group: Group | null; folder: string; session?: string };
 	let dialog: Dialog | null = $state(null);
 	let error: RailNotice | null = $state(null);
 
@@ -377,19 +377,23 @@
 				action: () => void act(s.key, async () => (await transport.request({ op: 'company_assign', key: s.key, post: option.post })).error)
 			});
 		}
-		if (!grouped && !s.group) {
-			items.push({ id: 'group-new', text: 'Criar grupo com esta pasta…', action: () => openGroup(s.cwd) });
+		if (!grouped && !s.central) {
+			for (const option of groupOptions($store.groups, s)) items.push({
+				id: option.id, text: option.text,
+				action: () => void act(s.key, () => store.groupAssign(s.key, option.group))
+			});
+			items.push({ id: 'group-new', text: 'Criar grupo com esta sessão…', action: () => openGroup(s) });
 		}
 		if (!items.length) return;
 		const menu = await Menu.new({ items }).catch(() => null);
 		await menu?.popup().catch(() => undefined);
 	}
 
-	/** "Novo grupo": the folder field starts at `folder`, the chosen session's, or the profile's root. */
-	function openGroup(folder?: string) {
+	/** "Novo grupo": the folder field starts at the chosen session's folder, or the profile's root. From a row's menu, at that row's folder, and the row is the group's first. */
+	function openGroup(from?: SessionView) {
 		error = null;
 		const root = $store.profiles.find((p) => p.id === $store.profile)?.root;
-		dialog = { kind: 'group', group: null, folder: folder ?? selected?.cwd ?? root ?? home };
+		dialog = { kind: 'group', group: null, folder: from?.cwd ?? selected?.cwd ?? root ?? home, session: from?.key };
 	}
 
 	/** A right click on a group's header: edit it (its label and folders), or take it away (its sessions stay). */
@@ -968,11 +972,12 @@
 	/>
 {:else if dialog?.kind === 'group'}
 	{@const group = dialog.group}
+	{@const first = dialog.session}
 	<GroupDialog
 		{home}
 		{group}
 		folder={dialog.folder}
-		onCreate={(label, folder, folders) => store.groupCreate(profile, label, folder, folders)}
+		onCreate={(label, folder, folders) => store.groupCreate(profile, label, folder, folders, first)}
 		onEdit={(label, folders) => (group ? store.groupEdit(group.id, label, folders) : Promise.resolve(null))}
 		onClose={closeDialog}
 	/>
