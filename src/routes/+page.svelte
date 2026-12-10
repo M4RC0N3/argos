@@ -49,7 +49,7 @@
 		type PageReading
 	} from '$lib/column';
 	import { assignmentOptions, centralRail, railGroups } from '$lib/companyRail';
-	import { groupOptions, groupSections } from '$lib/groupRail';
+	import { deleteWords, groupOptions, groupSections } from '$lib/groupRail';
 	import { railOf } from '$lib/panorama';
 	import { afterDrop, dropNotice } from '$lib/drop';
 	import {
@@ -396,11 +396,26 @@
 		dialog = { kind: 'group', group: null, folder: from?.cwd ?? selected?.cwd ?? root ?? home, session: from?.key };
 	}
 
-	/** A right click on a group's header: edit it (its label and folders), or take it away (its sessions stay). */
+	/**
+	 * A right click on a group's header: edit it (its label and folders), take it away (its
+	 * sessions stay), or delete it with its sessions. The last one closes sessions and takes them
+	 * off the rail, so it is a submenu whose one item says what goes: two clicks, never one.
+	 */
 	async function groupMenu(group: Group) {
 		const items = [
 			{ id: 'group-edit', text: 'Editar grupo…', action: () => (dialog = { kind: 'group', group, folder: group.folder }) },
-			{ id: 'group-remove', text: 'Tirar grupo', action: () => void act(null, () => store.groupRemove(group.id)) }
+			{ id: 'group-remove', text: 'Tirar grupo (as sessões ficam)', action: () => void act(null, () => store.groupRemove(group.id)) },
+			{
+				id: 'group-delete',
+				text: 'Apagar grupo e sessões',
+				items: [
+					{
+						id: 'group-delete-yes',
+						text: deleteWords(group, $store.sessions),
+						action: () => void act(null, () => store.groupRemove(group.id, true))
+					}
+				]
+			}
 		];
 		const menu = await Menu.new({ items }).catch(() => null);
 		await menu?.popup().catch(() => undefined);

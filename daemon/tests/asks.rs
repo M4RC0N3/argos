@@ -171,6 +171,7 @@ fn an_opening_prompt_of_another_session_is_not_his() {
         nonce: String::new(),
         auto_title: false,
         group: None,
+        profile: None,
     });
     assert_eq!(reply_error(&reply), None);
     let key = reply_key(&reply).unwrap();

@@ -40,7 +40,7 @@ export interface Transport {
 	 * A note for a tab of the column, as typed blocks, or the phrase of the shell's refusal; never
 	 * rejects. A shell of before the native notes has none, and the duck-os page shows the note.
 	 */
-	document?(path: string, cwd: string, folders: string[]): Promise<NoteOutcome>;
+	document?(path: string, cwd: string, folders: string[], profile?: string): Promise<NoteOutcome>;
 	/**
 	 * The Panorama lens of a profile: the day the shell built from the duck-os, or the sentence for
 	 * why there is none; never rejects. A shell of before the native lens has none.
@@ -105,9 +105,11 @@ export function tauriTransport(): Transport {
 				return { bytes: null, error: String(e) };
 			}
 		},
-		async document(path, cwd, folders) {
+		async document(path, cwd, folders, profile) {
 			try {
-				return { note: await invoke<Note>('document', { path, cwd, folders }), error: null };
+				// The profile goes only when the row has one: the line without it is the one of before.
+				const args = { path, cwd, folders, ...(profile ? { profile } : {}) };
+				return { note: await invoke<Note>('document', args), error: null };
 			} catch (e) {
 				return { note: null, error: String(e) };
 			}

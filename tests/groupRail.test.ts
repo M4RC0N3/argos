@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_GROUP, groupLabel, groupOptions, groupSections, provisionalName } from '../src/lib/groupRail';
+import { NO_GROUP, deleteWords, groupLabel, groupOptions, groupSections, provisionalName } from '../src/lib/groupRail';
 import type { Group, SessionView } from '../src/lib/types';
 
 const row = (key: string, extra: Partial<SessionView> = {}): SessionView => ({
@@ -100,5 +100,14 @@ describe('shownName', () => {
 		expect(shownName(row('loja', { title: 'Login no Safari' }))).toBe('Login no Safari');
 		expect(shownName(row('loja'))).toBe('loja');
 		expect(shownName(row('loja', { title: null }))).toBe('loja');
+	});
+});
+
+describe('deleteWords', () => {
+	it('says the group and how many rows go with it, the central never', () => {
+		const rows = [row('central', { central: true, group: 'g1' }), row('a', { group: 'g1' }), row('b', { group: 'g1', open: false }), row('c', { group: 'g2' }), row('d')];
+		expect(deleteWords(loja, rows)).toBe('Apagar Loja e encerrar as 2 sessões dele');
+		expect(deleteWords(caixa, rows)).toBe('Apagar Caixa e encerrar a sessão dele');
+		expect(deleteWords(outro, rows)).toBe('Apagar Casa (nenhuma sessão)');
 	});
 });

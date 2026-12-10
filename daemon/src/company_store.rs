@@ -50,7 +50,7 @@ impl Daemon {
             .registry
             .records
             .iter()
-            .filter(|r| table.of(&r.cwd) == profile)
+            .filter(|r| r.profile_in(&table) == profile)
             .collect();
         let rail = crate::pending_store::rail(&inner.registry.records, &table);
         let mut lines = BTreeMap::new();
@@ -129,7 +129,11 @@ impl Daemon {
                 r.post.clone(),
             )
         };
-        let profile = table.of(&cwd).to_string();
+        let profile = lock(&self.inner)
+            .registry
+            .get(key)
+            .map_or_else(|| table.of(&cwd), |r| r.profile_in(&table))
+            .to_string();
         let found = self.company_of(&profile)?;
         if let Some(post) = &post
             && !found.as_ref().is_some_and(|c| has_post(c, post))
@@ -185,7 +189,7 @@ impl Daemon {
                 .map(|r| Caller {
                     key: r.key.clone(),
                     name: r.name.clone(),
-                    profile: table.of(&r.cwd).to_string(),
+                    profile: r.profile_in(&table).to_string(),
                     central: self.is_central(&table, r),
                 })
         };
@@ -249,7 +253,12 @@ impl Daemon {
             let caller = inner.registry.get(by).ok_or(NO_SUCH_SESSION)?;
             (caller.name.clone(), caller.post.clone(), caller.cwd.clone())
         };
-        let profile = self.table().of(&cwd).to_string();
+        let table = self.table();
+        let profile = lock(&self.inner)
+            .registry
+            .get(by)
+            .map_or_else(|| table.of(&cwd), |r| r.profile_in(&table))
+            .to_string();
         let Some(found) = self.company_of(&profile)? else {
             return Ok(());
         };

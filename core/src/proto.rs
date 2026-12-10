@@ -50,6 +50,10 @@ pub enum Request {
         /// window's only; left out when there is none.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         group: Option<String>,
+        /// The profile it is opened in (the one the rail shows, or the caller's): it counts where
+        /// several profiles share the root of `cwd`, and nowhere else. Left out when there is none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        profile: Option<String>,
     },
     Attach {
         key: String,
@@ -382,11 +386,15 @@ pub enum Request {
         #[serde(default)]
         nonce: String,
     },
-    /// Takes a group away; its sessions stay, in no group. The window only.
+    /// Takes a group away; its sessions stay, in no group. The window only. With `sessions`
+    /// ("Apagar grupo e sessões"), every session he put in it is ended and leaves the rail too.
     GroupRemove {
         group: String,
         #[serde(default)]
         nonce: String,
+        /// Left out when false, so the line is the one an older background process reads.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        sessions: bool,
     },
     /// The session `key` was just opened by `by` (`argos_open`): it becomes a task of the post `by`
     /// holds, or of the post `by` is a task of; of none, it stays on the bench. Any client.
@@ -920,6 +928,7 @@ mod tests {
                 nonce: String::new(),
                 auto_title: false,
                 group: None,
+                profile: None,
             },
             Request::Show { key: key() },
             Request::Attach {
@@ -1309,6 +1318,7 @@ mod tests {
                 nonce: String::new(),
                 auto_title: false,
                 group: None,
+                profile: None,
             }
         );
         let id = "f2a9c4e7-1b3d-4f6e-9a8c-2d4b6f8e0a17";

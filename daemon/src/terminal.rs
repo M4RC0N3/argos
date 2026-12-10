@@ -236,10 +236,13 @@ impl Daemon {
         // A `claude` typed here takes the account of a profile made in the window, as the row's
         // session does (review of #114).
         env.extend(
-            self.accounts_of(cwd)
-                .vars()
-                .into_iter()
-                .map(|(k, v)| (k.to_string(), v)),
+            self.accounts_of(
+                cwd,
+                inner.registry.get(key).and_then(|r| r.profile.as_deref()),
+            )
+            .vars()
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v)),
         );
         let me = self.me.clone();
         let row = key.to_string();

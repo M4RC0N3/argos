@@ -105,7 +105,12 @@ impl Daemon {
     /// The folders beyond a group's own, as a session's (`extra_folders`, `real_folders`,
     /// `foreign_folder`): whole paths, by their real paths, up to `FOLDERS_MAX`, none of another
     /// profile, the group's own and a repeated one left out.
-    fn group_folders(&self, folder: &str, asked: &[String]) -> Result<Vec<String>, String> {
+    fn group_folders(
+        &self,
+        folder: &str,
+        profile: &str,
+        asked: &[String],
+    ) -> Result<Vec<String>, String> {
         let extra = extra_folders(folder, asked).map_err(|e| {
             if e == FOLDERS_TOO_MANY {
                 GROUP_FOLDERS_TOO_MANY.to_string()
@@ -115,7 +120,7 @@ impl Daemon {
         })?;
         let extra = real_folders(folder, &extra, real_dir)?;
         let table = self.profile_table().map(|t| t.resolved(real_dir));
-        match foreign_folder(table.as_ref(), folder, &extra) {
+        match foreign_folder(table.as_ref(), folder, Some(profile), &extra) {
             Some(refusal) => Err(refusal),
             None => Ok(extra),
         }
@@ -135,7 +140,7 @@ impl Daemon {
         if r.central {
             return Err(NOT_THE_CENTRAL.to_string());
         }
-        let found = inner.groups.for_session(group, table.of(&r.cwd))?;
+        let found = inner.groups.for_session(group, r.profile_in(&table))?;
         Ok(Some(found.id.clone()))
     }
 
@@ -147,13 +152,14 @@ impl Daemon {
         asked: Credentials<'_>,
         cwd: &str,
         group: Option<&str>,
+        profile: Option<&str>,
     ) -> Result<Option<String>, String> {
         let Some(group) = group else { return Ok(None) };
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
         let table = self.profile_table().unwrap_or_default();
         let found = lock(&self.inner)
             .groups
-            .for_session(group, table.of(cwd))
+            .for_session(group, table.of_chosen(cwd, profile))
             .map(|g| g.id.clone())?;
         Ok(Some(found))
     }
@@ -195,14 +201,15 @@ impl Daemon {
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
         let folder = real(folder).ok_or_else(|| format!("A pasta não existe: {folder}"))?;
         let table = self.profile_table().unwrap_or_default();
+        // A folder several profiles share may hold a group of each.
         let theirs = table.of(&folder);
-        if theirs != profile {
+        if !table.owners(&folder).contains(&profile) {
             return Err(format!(
                 "A pasta {folder} é do perfil {theirs}; o grupo fica no perfil {profile}."
             ));
         }
         check_label(label)?;
-        let folders = self.group_folders(&folder, folders)?;
+        let folders = self.group_folders(&folder, profile, folders)?;
         let id = uuid::Uuid::new_v4().to_string();
         let mut inner = lock(&self.inner);
         if let Some(key) = session {
@@ -210,7 +217,7 @@ impl Daemon {
             if r.central {
                 return Err(NOT_THE_CENTRAL.to_string());
             }
-            if table.of(&r.cwd) != profile {
+            if r.profile_in(&table) != profile {
                 return Err(argos_core::groups::OTHER_PROFILE.to_string());
             }
         }
@@ -236,13 +243,13 @@ impl Daemon {
         folders: &[String],
     ) -> Result<(), String> {
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
-        let folder = lock(&self.inner)
+        let (folder, profile) = lock(&self.inner)
             .groups
             .get(id)
-            .map(|g| g.folder.clone())
+            .map(|g| (g.folder.clone(), g.profile.clone()))
             .ok_or_else(|| GONE.to_string())?;
         check_label(label)?;
-        let folders = self.group_folders(&folder, folders)?;
+        let folders = self.group_folders(&folder, &profile, folders)?;
         let mut inner = lock(&self.inner);
         inner.groups.edit(id, label, &folders)?;
         eprintln!("argosd: grupo {id} mudado");
@@ -255,16 +262,49 @@ impl Daemon {
         client: &Client,
         asked: Credentials<'_>,
         id: &str,
+        sessions: bool,
     ) -> Result<(), String> {
         crate::terminal::the_window(client, asked).map_err(|_| NOT_THE_WINDOW.to_string())?;
         let mut inner = lock(&self.inner);
         inner.groups.remove(id)?;
         eprintln!("argosd: grupo {id} tirado");
+        // "Apagar grupo e sessões": a closed row of it leaves the rail now; an open one is hung
+        // up (as a forced end: a paused one goes on first) and leaves when its process ends.
+        let mut hang_up = Vec::new();
+        if sessions {
+            let keys: Vec<String> = inner
+                .registry
+                .records
+                .iter()
+                .filter(|r| !r.central && r.group.as_deref() == Some(id))
+                .map(|r| r.key.clone())
+                .collect();
+            for key in keys {
+                let open = inner.sessions.get(&key).cloned().filter(|s| s.is_open());
+                match open {
+                    Some(session) => {
+                        if inner.is_paused(&key) {
+                            self.pause_release(&mut inner, &key);
+                        }
+                        inner.leaving.insert(key);
+                        hang_up.push(session);
+                    }
+                    None => {
+                        inner.registry.close(&key, crate::server::now());
+                        self.take_off(&mut inner, &key);
+                    }
+                }
+            }
+        }
         // Its sessions go on, in no group: a group made later never takes them by its id.
-        if inner.registry.leave_group(id) {
+        if inner.registry.leave_group(id) || sessions {
             self.registry_saved(&inner);
         }
         self.groups_changed(&mut inner);
+        drop(inner);
+        for session in hang_up {
+            session.kill();
+        }
         Ok(())
     }
 }

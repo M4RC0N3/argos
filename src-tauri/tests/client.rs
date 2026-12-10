@@ -722,6 +722,7 @@ fn the_window_speaks_to_the_real_daemon() {
             nonce: String::new(),
             auto_title: false,
             group: None,
+            profile: None,
         })
         .unwrap();
     let Message::Reply { error, key, .. } = reply else {

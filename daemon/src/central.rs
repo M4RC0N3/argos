@@ -117,7 +117,7 @@ pub fn central_alive(
 /// its central must never count as the default's (spec perfis §11).
 pub(crate) fn mine(table: &ProfileTable, profile: &str, default_folder: &str, r: &Record) -> bool {
     r.central
-        && table.of(&r.cwd) == profile
+        && r.profile_in(table) == profile
         && (profile != table.default_id()
             || r.cwd.trim_end_matches('/') == default_folder.trim_end_matches('/'))
 }
@@ -199,7 +199,7 @@ fn built_in_role(home: &Path) -> std::io::Result<PathBuf> {
 impl Daemon {
     /// Whether `r` is the central of the profile its folder is in.
     pub(crate) fn is_central(&self, table: &ProfileTable, r: &Record) -> bool {
-        let profile = table.of(&r.cwd);
+        let profile = r.profile_in(table);
         self.central_folder(table, table.default_id())
             .is_some_and(|default_folder| mine(table, profile, &default_folder, r))
     }
@@ -251,7 +251,7 @@ impl Daemon {
         let Some(table) = self.profile_table() else {
             return Some(NO_TABLE.into());
         };
-        if let Some(why) = self.no_role(table.of(&r.cwd)) {
+        if let Some(why) = self.no_role(r.profile_in(&table)) {
             return Some(why);
         }
         let default_folder = self.central_folder(&table, table.default_id())?;
@@ -269,7 +269,7 @@ impl Daemon {
             Hold::Wait => return Some(CENTRAL_ELSEWHERE.into()),
         }
         let is_default = mine(&table, table.default_id(), &default_folder, r);
-        let profile = table.of(&r.cwd);
+        let profile = r.profile_in(&table);
         central_alive(
             &self.paths.central_dir,
             profile,
@@ -461,6 +461,10 @@ impl Daemon {
             .registry
             .ensure_central(born, &folder, now(), is_mine)
             .clone();
+        // Where its folder is the root of several profiles, the record says whose central it is.
+        if r.profile_in(&table) != profile {
+            inner.registry.set_profile(&r.key, Some(profile.clone()));
+        }
         let new = !inner.sessions.contains_key(&r.key) && r.closed_at.is_none();
         if r.closed_at.is_some() {
             let _ = inner.registry.reopen(&r.key);
@@ -559,7 +563,7 @@ impl Daemon {
         let is_post = |r: &Record| {
             occupants
                 .get(&r.name)
-                .is_some_and(|o| table.as_ref().is_some_and(|t| t.of(&r.cwd) == o.profile))
+                .is_some_and(|o| table.as_ref().is_some_and(|t| r.profile_in(t) == o.profile))
         };
         let now = now();
         let offset = utc_offset(now);
@@ -581,7 +585,8 @@ impl Daemon {
                 if let Some(&told) = inner.renewing.get(&r.key) {
                     if r.closed_at.is_some() {
                         inner.renewing.remove(&r.key);
-                        reopen.push((r.central, r.key.clone(), r.cwd));
+                        let profile = table.as_ref().map(|t| r.profile_in(t).to_string());
+                        reopen.push((r.central, r.key.clone(), profile));
                     } else if born.is_some_and(|b| b > told) {
                         inner.renewing.remove(&r.key);
                     } else if now - told >= RENEW_WAIT {
@@ -619,11 +624,11 @@ impl Daemon {
         for session in hang_up {
             session.kill();
         }
-        for (central, key, cwd) in reopen {
+        for (central, key, profile) in reopen {
             if !central {
                 self.reopen_post(&key);
-            } else if let Some(table) = &table {
-                self.open_logged(table.of(&cwd));
+            } else if let Some(profile) = &profile {
+                self.open_logged(profile);
             }
         }
     }

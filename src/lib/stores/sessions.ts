@@ -209,8 +209,8 @@ export interface SessionsStore extends Readable<SessionsState> {
 	groupAssign(key: string, group: string | null): Promise<string | null>;
 	/** "Editar grupo": its label and the folders beyond its own. */
 	groupEdit(group: string, label: string, folders: string[]): Promise<string | null>;
-	/** Takes the group away; its sessions stay, in no group. */
-	groupRemove(group: string): Promise<string | null>;
+	/** Takes the group away; its sessions stay, in no group. With `sessions`, each session he put in it is ended and leaves the rail with it. */
+	groupRemove(group: string, sessions?: boolean): Promise<string | null>;
 	/** A group's "+": a new session born at once in its folder and in the group, working in its other folders too, with the first free name it suggests. It waits for the title Claude Code gives it from the first prompt (`auto_title`). */
 	createIn(group: Group, home: string): Promise<string | null>;
 	/** He put it back: the refusal's phrase, or null. */
@@ -514,6 +514,9 @@ export function createSessionsStore(t: Transport): SessionsStore {
 		group?: string
 	): Promise<string | null> {
 		// Each field goes only when it says something: the line without them is the one of before.
+		// The profile on screen goes when there is more than one: in a folder several profiles
+		// share, the session is of the one he opened it in, and argosd reads it nowhere else.
+		const { profile, profiles } = get(state);
 		const reply = await t.request({
 			op: 'create',
 			name,
@@ -521,7 +524,8 @@ export function createSessionsStore(t: Transport): SessionsStore {
 			...(resume ? { resume } : {}),
 			...(folders.length ? { folders } : {}),
 			...(autoTitle ? { auto_title: true } : {}),
-			...(group ? { group } : {})
+			...(group ? { group } : {}),
+			...(profiles.filter((p) => !p.prepared).length > 1 ? { profile } : {})
 		});
 		if (!reply.error && reply.key) select(reply.key);
 		return reply.error;
@@ -657,7 +661,7 @@ export function createSessionsStore(t: Transport): SessionsStore {
 			ask({ op: 'group_create', profile, label, folder, ...(folders.length ? { folders } : {}), ...(session ? { session } : {}) }),
 		groupAssign: (key, group) => ask({ op: 'group_assign', key, group }),
 		groupEdit: (group, label, folders) => ask({ op: 'group_edit', group, label, folders }),
-		groupRemove: (group) => ask({ op: 'group_remove', group }),
+		groupRemove: (group, sessions = false) => ask({ op: 'group_remove', group, ...(sessions ? { sessions: true } : {}) }),
 		// Born with no name: Claude Code titles it from the first prompt, and the row takes that title.
 		createIn: (group, home) =>
 			create(provisionalName(group, get(state).sessions, home), group.folder, undefined, group.folders ?? [], true, group.id),

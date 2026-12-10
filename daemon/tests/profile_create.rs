@@ -57,6 +57,53 @@ fn the_window_makes_a_profile_with_a_new_account() {
 }
 
 #[test]
+fn two_profiles_share_a_folder_and_a_session_is_of_the_one_it_was_opened_in() {
+    // Two subjects in one repository, each with its profile.
+    let d = TestDaemon::start(Opts::default());
+    let app = folder(&d, "app");
+    let notas = folder(&d, "notas");
+    let mut c = d.client();
+    let first = c.request(create("estudio", vec![app.clone(), notas.clone()], None));
+    assert_eq!(reply_error(&first), None);
+    let second = c.request(create("obra", vec![app.clone()], None));
+    assert_eq!(reply_error(&second), None);
+    assert_eq!(table(&d)["perfis"][1]["pastas"][0], app.as_str());
+
+    let born = |c: &mut support::TestClient, name: &str, cwd: &str, profile: Option<&str>| {
+        let reply = c.request(Request::Create {
+            name: name.into(),
+            cwd: cwd.into(),
+            resume: None,
+            prompt: None,
+            folders: vec![],
+            nonce: String::new(),
+            auto_title: false,
+            group: None,
+            profile: profile.map(String::from),
+        });
+        assert_eq!(reply_error(&reply), None);
+        support::reply_key(&reply).unwrap()
+    };
+    let in_obra = born(&mut c, "na-obra", &app, Some("obra"));
+    let in_first = born(&mut c, "sem-escolha", &app, None);
+    // A profile with no root there is not the session's, whatever is asked.
+    let only_one = born(&mut c, "so-de-um", &notas, Some("obra"));
+    let rail = c.next_sessions(|s| s.iter().any(|s| s.key == only_one));
+    let profile_of = |key: &str| {
+        rail.iter()
+            .find(|s| s.key == key)
+            .map(|s| s.profile.clone())
+            .unwrap()
+    };
+    assert_eq!(profile_of(&in_obra), "obra");
+    assert_eq!(profile_of(&in_first), "estudio");
+    assert_eq!(profile_of(&only_one), "estudio");
+    // The session of the second profile is born with that profile's account.
+    let account = d.paths.user_home.join(".claude-obra");
+    assert!(account.is_dir());
+}
+
+#[test]
 fn a_folder_by_a_link_is_kept_by_its_real_path() {
     // Review of #114: a root written by a link never matches a session's folder, kept by the real
     // path, and the session falls into the default profile.

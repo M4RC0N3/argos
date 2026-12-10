@@ -470,7 +470,7 @@ pub fn open(home: &Path, args: &[String]) -> ExitCode {
         .unwrap_or_default();
     let is_post = |n: &str| argos_core::company::is_post_anywhere(&company, n);
     let free = free.then_some(&is_post as &dyn Fn(&str) -> bool);
-    match create(home, &name, &cwd, resume, prompt, free, folders) {
+    match create(home, &name, &cwd, resume, prompt, free, folders, None) {
         Ok((_, key)) => {
             println!("{key}");
             ExitCode::SUCCESS
@@ -855,6 +855,7 @@ pub(crate) fn company_hang(home: &Path, key: &str, by: &str) -> Result<(), Fail>
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn create(
     home: &Path,
     name: &str,
@@ -863,6 +864,7 @@ pub(crate) fn create(
     prompt: Option<String>,
     free: Option<&dyn Fn(&str) -> bool>,
     folders: Vec<String>,
+    profile: Option<String>,
 ) -> Result<(String, String), Fail> {
     let mut conn = Conn::connect(home)?;
     let mut name = name.to_string();
@@ -887,6 +889,7 @@ pub(crate) fn create(
         nonce: String::new(),
         auto_title: false,
         group: None,
+        profile,
     };
     match conn.reply(2, create) {
         Ok((None, Some(key))) => Ok((name, key)),

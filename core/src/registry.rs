@@ -64,6 +64,19 @@ pub struct Record {
     /// there from the window. Written only when there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    /// The profile it was opened in, for a folder whose root several profiles share
+    /// (`ProfileTable::of_chosen`): the table still has the last word, so a profile gone from it,
+    /// or from the folder, is forgotten. Written only when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
+}
+
+impl Record {
+    /// The profile the session is of: the one it was opened in while its folder's root is that
+    /// profile's, else the folder's.
+    pub fn profile_in<'a>(&self, table: &'a crate::profile::ProfileTable) -> &'a str {
+        table.of_chosen(&self.cwd, self.profile.as_deref())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -158,6 +171,7 @@ impl Registry {
             title: None,
             auto_title: false,
             group: None,
+            profile: None,
         });
         Ok(self.records.last().expect("just pushed"))
     }
@@ -193,6 +207,7 @@ impl Registry {
                     title: None,
                     auto_title: false,
                     group: None,
+                    profile: None,
                 });
                 self.records.len() - 1
             }
@@ -246,6 +261,17 @@ impl Registry {
         match self.records.iter_mut().find(|r| r.key == key) {
             Some(r) => {
                 r.group = group;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The profile a session was opened in (`Record::profile`); false for a key not on the rail.
+    pub fn set_profile(&mut self, key: &str, profile: Option<String>) -> bool {
+        match self.records.iter_mut().find(|r| r.key == key) {
+            Some(r) => {
+                r.profile = profile;
                 true
             }
             None => false,
@@ -889,6 +915,29 @@ mod tests {
         assert_eq!(back.get("b").unwrap().closed_at, Some(100));
         let v0 = r#"{"v":1,"sessions":[{"key":"a","number":2,"name":"um","cwd":"/w","central":false,"claude_session_id":null,"created_at":0,"closed_at":null}]}"#;
         assert!(!Registry::from_json(v0).unwrap().get("a").unwrap().arriving);
+    }
+
+    #[test]
+    fn the_profile_a_session_was_opened_in_holds_while_its_folders_root_is_that_profiles() {
+        let table = crate::profile::ProfileTable::parse(
+            "casa\t/h/casa\nobra\t/h/app\nrua\t/h/app\npadrao\tcasa\n",
+        )
+        .unwrap();
+        let mut r = Registry::default();
+        let key = r
+            .add("k1".into(), "vitrine", "/h/app/x", 1)
+            .unwrap()
+            .key
+            .clone();
+        assert!(!r.to_json().contains("\"profile\""), "no profile, no field");
+        assert_eq!(r.get(&key).unwrap().profile_in(&table), "obra");
+        assert!(r.set_profile(&key, Some("rua".into())));
+        let back = Registry::from_json(&r.to_json()).unwrap();
+        assert_eq!(back.get(&key).unwrap().profile_in(&table), "rua");
+        // The folder left the profile: the table has the last word.
+        let narrower = crate::profile::ProfileTable::parse("obra\t/h/app\npadrao\tcasa\n").unwrap();
+        assert_eq!(back.get(&key).unwrap().profile_in(&narrower), "obra");
+        assert!(!r.set_profile("fora-do-trilho", None));
     }
 
     #[test]

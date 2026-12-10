@@ -30,6 +30,8 @@
 		/** The folder of the session whose tab this is, and the ones it has beyond it. */
 		cwd: string;
 		folders: string[];
+		/** The profile the session is of, which says its reach where its folder is of several. */
+		profile?: string;
 		transport: Transport;
 		/** A link for the window to open: another note, a file, a web address, the Finder, the editor. */
 		onLink: (link: Link) => void;
@@ -39,7 +41,7 @@
 		onElsewhere: () => void;
 	}
 
-	let { path, cwd, folders, transport, onLink, onTitle, onElsewhere }: Props = $props();
+	let { path, cwd, folders, profile, transport, onLink, onTitle, onElsewhere }: Props = $props();
 
 	let note: Note | null = $state(null);
 	let refusal: string | null = $state(null);
@@ -53,7 +55,7 @@
 			refusal = NO_NOTE_SHELL;
 			return;
 		}
-		void transport.document(path, cwd, folders).then((got) => {
+		void transport.document(path, cwd, folders, profile).then((got) => {
 			// The tab left while the shell read: nothing of it is kept.
 			if (!alive) return;
 			if (got.note) {

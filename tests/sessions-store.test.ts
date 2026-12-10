@@ -379,6 +379,39 @@ describe('the sessions store', () => {
 		]);
 	});
 
+	test('a group deleted with its sessions says so, and one taken away does not', async () => {
+		const { store, asked, replies } = started();
+		replies.push({ error: null, key: null }, { error: null, key: null });
+		await store.groupRemove('g1', true);
+		await store.groupRemove('g2');
+		expect(asked).toEqual([
+			{ op: 'group_remove', group: 'g1', sessions: true },
+			{ op: 'group_remove', group: 'g2' }
+		]);
+	});
+
+	test('with more than one profile, a new session says the profile on screen', async () => {
+		// A folder two profiles share: the session is of the one he opened it in.
+		const { store, emit, asked, replies } = started();
+		emit({ kind: 'connected' });
+		emit({
+			kind: 'sessions',
+			sessions: [central, session({ key: 'r', number: 4, profile: 'estudio' })],
+			outside: [],
+			profiles: [
+				{ id: 'workspace', root: null },
+				{ id: 'estudio', root: '/Users/v/estudio' },
+				{ id: 'pronto', root: null, prepared: true }
+			]
+		});
+		store.setProfile('estudio');
+		replies.push({ error: null, key: 'k9' });
+		await store.create('vitrine', '/Users/v/estudio/app');
+		expect(asked.filter((a) => (a as { op: string }).op === 'create')).toEqual([
+			{ op: 'create', name: 'vitrine', cwd: '/Users/v/estudio/app', profile: 'estudio' }
+		]);
+	});
+
 	test('a created session is the one chosen', async () => {
 		const { store, emit, replies } = started();
 		emit({ kind: 'connected' });

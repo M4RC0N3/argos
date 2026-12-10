@@ -723,6 +723,7 @@ fn only_the_window_opens_a_row_with_a_posts_name() {
             nonce: String::new(),
             auto_title: false,
             group: None,
+            profile: None,
         },
     );
     assert_eq!(reply_error(&s.reply(2)).as_deref(), Some(refused));

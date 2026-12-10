@@ -163,8 +163,9 @@ impl Caller {
 
     /// The profile of a folder a session would open in. The table reads paths as text, so `.` and
     /// `..` are refused, and a link that leads out of the profile is caught by reading the
-    /// resolved folder against the resolved roots: both must say the same profile.
-    fn folder_profile(&self, folder: &str) -> Result<String, String> {
+    /// resolved folder against the resolved roots: both must say the same profile. Where the
+    /// folder's root is of several profiles, it is the caller's (`mine`) when it is one of them.
+    fn folder_profile(&self, folder: &str, mine: &str) -> Result<String, String> {
         let path = Path::new(folder);
         let plain = path.is_absolute()
             && !path
@@ -175,10 +176,10 @@ impl Caller {
         }
         let real =
             std::fs::canonicalize(path).map_err(|_| format!("A pasta não existe: {folder}"))?;
-        let said = self.table().of(folder).to_string();
+        let said = self.table().of_chosen(folder, Some(mine)).to_string();
         let resolved = self
             .resolved_table()
-            .of(&real.display().to_string())
+            .of_chosen(&real.display().to_string(), Some(mine))
             .to_string();
         // The background process files the session under the path as written, so a link either way
         // (out of the profile, or into it from another) would put it in the wrong profile.
@@ -991,7 +992,7 @@ fn call(me: &Caller, id: &Value, name: &str, args: &Value) -> Result<String, Str
                 Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("{home}{rest}"),
                 _ => folder.to_string(),
             };
-            let theirs = me.folder_profile(&folder)?;
+            let theirs = me.folder_profile(&folder, &profile)?;
             if theirs != profile {
                 return Err(format!(
                     "A pasta {folder} é do perfil {theirs}; daqui só se abrem sessões do perfil {profile}."
@@ -1031,6 +1032,7 @@ fn call(me: &Caller, id: &Value, name: &str, args: &Value) -> Result<String, Str
                 prompt,
                 free.then_some(&is_post),
                 Vec::new(),
+                Some(profile.clone()),
             )
             .map_err(|f| f.text)?;
             // A session opened by a post's occupant, or by one of its tasks, is a task of that post.

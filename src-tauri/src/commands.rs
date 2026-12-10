@@ -404,20 +404,22 @@ pub async fn picture(
 
 /// A note for a tab of the reading column, as typed blocks (`argos_core::note`), or the phrase
 /// that says why not (`argosd::notes::open`): only a `.md` inside the reach of the session whose
-/// tab it is, its profile's roots included, with where its wikilinks lead. The page asks again for each tab it draws; nothing of
+/// tab it is, its profile's roots included (`profile`: the one the session is of, where its
+/// folder's root is of several), with where its wikilinks lead. The page asks again for each tab it draws; nothing of
 /// the file stays in the shell.
 #[tauri::command]
 pub async fn document(
     path: String,
     cwd: String,
     folders: Vec<String>,
+    profile: Option<String>,
     argos: State<'_, DropHome>,
 ) -> Result<argos_core::note::Note, String> {
     let argos_home = argos.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let home = std::env::var("HOME").unwrap_or_default();
         let table = profile_table(&argos_home, &home);
-        let reach = argosd::notes::reach(&cwd, &folders, table.as_ref());
+        let reach = argosd::notes::reach(&cwd, profile.as_deref(), &folders, table.as_ref());
         argosd::notes::open(&path, &reach)
     })
     .await

@@ -184,7 +184,7 @@ impl Daemon {
                     .registry
                     .records
                     .iter()
-                    .filter(|r| table.of(&r.cwd) == me.profile)
+                    .filter(|r| r.profile_in(&table) == me.profile)
                     .find(|r| r.key == *name)
                     .or_else(|| {
                         // By name, or by the number the rail shows.
@@ -192,7 +192,7 @@ impl Daemon {
                             .registry
                             .records
                             .iter()
-                            .filter(|r| table.of(&r.cwd) == me.profile)
+                            .filter(|r| r.profile_in(&table) == me.profile)
                             .find(|r| r.name == *name || r.number.to_string() == *name)
                     })
                     .cloned(),
@@ -202,7 +202,7 @@ impl Daemon {
         };
         let passee = passee_row.map(|r| Passee {
             key: r.key.clone(),
-            profile: table.of(&r.cwd).to_string(),
+            profile: r.profile_in(&table).to_string(),
             live: r.closed_at.is_none() || r.asleep,
             central: self.is_central(&table, &r),
             of_client: of_client(&r.cwd, &r.folders),
@@ -296,7 +296,7 @@ impl Daemon {
                         .registry
                         .records
                         .iter()
-                        .filter(|r| r.closed_at.is_none() && table.of(&r.cwd) == d.profile)
+                        .filter(|r| r.closed_at.is_none() && r.profile_in(&table) == d.profile)
                         .find(|r| self.is_central(&table, r))
                         .map(|r| r.key.clone()),
                 };

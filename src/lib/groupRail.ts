@@ -65,6 +65,16 @@ export function provisionalName(group: Group, sessions: SessionView[], home: str
 	return base;
 }
 
+/**
+ * The words of "Apagar grupo e sessões" in a group's menu, said again before it happens: the
+ * group and how many rows of the rail go with it, the open ones ended.
+ */
+export function deleteWords(group: Group, sessions: SessionView[]): string {
+	const n = sessions.filter((s) => s.group === group.id && !s.central).length;
+	if (n === 0) return `Apagar ${group.label} (nenhuma sessão)`;
+	return n === 1 ? `Apagar ${group.label} e encerrar a sessão dele` : `Apagar ${group.label} e encerrar as ${n} sessões dele`;
+}
+
 /** The label a new group of `folder` proposes, as `default_label`: its last name. */
 export function groupLabel(folder: string): string {
 	const last = folder.replace(/\/+$/, '').split('/').pop() ?? '';

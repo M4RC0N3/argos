@@ -118,8 +118,7 @@ pub fn add(
 ) -> Result<(), String> {
     let perfis_files = user_home.join(".config/perfis/raizes.tsv").exists();
     write_under_lock(home, now, |current| {
-        let real = |path: &str| fs::canonicalize(path).ok().map(|p| p.display().to_string());
-        let text = add_from_window(current, perfis_files, new, real)?;
+        let text = add_from_window(current, perfis_files, new)?;
         if new_account {
             // Not recursive: a folder that appeared since the check is an error too, never an
             // account taken over (review of #117).

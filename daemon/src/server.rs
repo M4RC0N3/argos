@@ -197,6 +197,9 @@ pub(crate) struct Inner {
     /// The open sessions whose window is attached to a conversation it sent into Claude Code's
     /// background, as the last look at Janus found: an `/exit` there only detaches the window.
     pub(crate) forked: HashSet<String>,
+    /// The open rows of a group deleted with its sessions: each leaves the rail when its
+    /// process ends (`group_remove`).
+    pub(crate) leaving: HashSet<String>,
     /// The conversations sent into Claude Code's background that its roster tied, as the last
     /// look at Janus found (`argos_core::background::Fork`).
     pub(crate) forks: Vec<argos_core::background::Fork>,
@@ -307,6 +310,7 @@ pub async fn serve(
             central_waiting: BTreeSet::new(),
             left_until: HashMap::new(),
             forked: HashSet::new(),
+            leaving: HashSet::new(),
             forks: Vec::new(),
             stopping: HashMap::new(),
             pending,
@@ -519,11 +523,20 @@ impl Daemon {
                 nonce,
                 auto_title,
                 group,
+                profile,
             } => {
                 let asked = Credentials { fd, nonce: &nonce };
                 let result = self
                     .may_take_name(client, asked, &name)
-                    .and_then(|()| self.group_at_birth(client, asked, &cwd, group.as_deref()))
+                    .and_then(|()| {
+                        self.group_at_birth(
+                            client,
+                            asked,
+                            &cwd,
+                            group.as_deref(),
+                            profile.as_deref(),
+                        )
+                    })
                     .and_then(|group| {
                         self.create(
                             &name,
@@ -533,6 +546,7 @@ impl Daemon {
                             &folders,
                             auto_title,
                             group,
+                            profile.as_deref(),
                         )
                         .map(Some)
                     });
@@ -821,9 +835,14 @@ impl Daemon {
                 let result = self.group_edit(client, asked, &group, &label, &folders);
                 client.reply(id, result.map(|()| None));
             }
-            Request::GroupRemove { group, nonce } => {
+            Request::GroupRemove {
+                group,
+                nonce,
+                sessions,
+            } => {
                 let asked = Credentials { fd, nonce: &nonce };
-                client.reply(id, self.group_remove(client, asked, &group).map(|()| None));
+                let result = self.group_remove(client, asked, &group, sessions);
+                client.reply(id, result.map(|()| None));
             }
             Request::CompanyPower {
                 profile,
@@ -970,6 +989,7 @@ impl Daemon {
         folders: &[String],
         auto_title: bool,
         group: Option<String>,
+        profile: Option<&str>,
     ) -> Result<String, String> {
         if resume.is_some() && prompt.is_some() {
             return Err(RESUME_WITH_PROMPT.into());
@@ -982,7 +1002,10 @@ impl Daemon {
         let folders = real_folders(cwd, &extra_folders(cwd, folders)?, real_dir)?;
         let table = self.profile_table().map(|t| t.resolved(real_dir));
         let own = real_dir(cwd).unwrap_or_else(|| cwd.to_string());
-        if let Some(refusal) = foreign_folder(table.as_ref(), &own, &folders) {
+        // The profile it is opened in counts only where it has the folder's root; the folder
+        // of one profile alone is that profile's, whatever is asked.
+        let chosen = profile.filter(|p| table.as_ref().is_some_and(|t| t.owners(&own).contains(p)));
+        if let Some(refusal) = foreign_folder(table.as_ref(), &own, chosen, &folders) {
             return Err(refusal);
         }
         let key = uuid::Uuid::new_v4().to_string();
@@ -994,6 +1017,7 @@ impl Daemon {
         if let Some(r) = inner.registry.records.iter_mut().find(|r| r.key == key) {
             r.folders = folders;
             r.group = group;
+            r.profile = chosen.map(str::to_string);
         }
         // A resumed conversation already has its title: only one born here waits for one.
         let auto_title = auto_title && resume.is_none();
@@ -1082,7 +1106,10 @@ impl Daemon {
                     .collect()
             })
             .unwrap_or_default();
-        self.start(&session, launch, cwd, central, &folders)?;
+        // The profile it was opened in, for a folder several profiles share: its account, its
+        // plugin and its company are that profile's.
+        let chosen = inner.registry.get(key).and_then(|r| r.profile.clone());
+        self.start(&session, launch, cwd, chosen.as_deref(), central, &folders)?;
         inner.born.insert(key.to_string(), now());
         inner.waves.born(key);
         inner.sessions.insert(key.to_string(), session);
@@ -1102,6 +1129,7 @@ impl Daemon {
         session: &Arc<Session>,
         launch: &Launch,
         cwd: &str,
+        chosen: Option<&str>,
         central: bool,
         folders: &[String],
     ) -> Result<u32, String> {
@@ -1125,15 +1153,18 @@ impl Daemon {
             (argos_core::windows::launch_argv(&me), env)
         };
         #[cfg(unix)]
-        let (argv, mut env) = self.unix_birth(session, launch, cwd, central, folders);
+        let (argv, mut env) = self.unix_birth(session, launch, cwd, chosen, central, folders);
         env.extend(
-            self.accounts_of(cwd)
+            self.accounts_of(cwd, chosen)
                 .vars()
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v)),
         );
         // A sector's chief is taught the board of the fronts (the argos-session vocabulary).
-        if let Some(sector) = launch.name().and_then(|name| self.chief_sector(cwd, name)) {
+        if let Some(sector) = launch
+            .name()
+            .and_then(|name| self.chief_sector(cwd, chosen, name))
+        {
             env.insert("ARGOS_CHIEF".into(), sector);
         }
         // Through the accounts proxy when this account has its queue and the proxy answers now;
@@ -1212,6 +1243,7 @@ impl Daemon {
         session: &Arc<Session>,
         launch: &Launch,
         cwd: &str,
+        chosen: Option<&str>,
         central: bool,
         folders: &[String],
     ) -> (Vec<String>, std::collections::BTreeMap<String, String>) {
@@ -1222,9 +1254,11 @@ impl Daemon {
         // A standalone build on Linux has no profile table: the plugin goes to the account a
         // session is born with, as on Windows (`linux_plugin`).
         #[cfg(all(target_os = "linux", feature = "standalone"))]
-        let plugin = self.plugin_to_install(cwd).or_else(|| self.linux_plugin());
+        let plugin = self
+            .plugin_to_install(cwd, chosen)
+            .or_else(|| self.linux_plugin());
         #[cfg(not(all(target_os = "linux", feature = "standalone")))]
-        let plugin = self.plugin_to_install(cwd);
+        let plugin = self.plugin_to_install(cwd, chosen);
         if let Some((marketplace, marker)) = plugin {
             command = argos_core::launch::plugin_first(
                 &command,
@@ -1287,6 +1321,10 @@ impl Daemon {
         }
         if !asleep && !paused && !drained {
             self.front_closed(&mut inner, key);
+        }
+        // A row of a group deleted with its sessions leaves the rail now that it is closed.
+        if inner.leaving.remove(key) {
+            self.take_off(&mut inner, key);
         }
         self.changed(&mut inner);
     }
@@ -1495,12 +1533,12 @@ impl Daemon {
 
     /// The sector whose chief `name` is, in the company of `cwd`'s profile, as the perfis file
     /// reads now. Never takes the rail's lock: a session is born under it.
-    fn chief_sector(&self, cwd: &str, name: &str) -> Option<String> {
+    fn chief_sector(&self, cwd: &str, chosen: Option<&str>, name: &str) -> Option<String> {
         let text =
             std::fs::read_to_string(self.paths.user_home.join(".config/perfis/empresa.json"))
                 .ok()?;
         let table = self.profile_table()?;
-        argos_core::company::chief_sector(&text, table.of(cwd), name)
+        argos_core::company::chief_sector(&text, table.of_chosen(cwd, chosen), name)
     }
 
     /// The profile table as it is now: the Argos's own, else the perfis one, which the shell reads
@@ -1517,7 +1555,7 @@ impl Daemon {
     /// `plugin_account`), once installed in that account, or with no plugin folder (the window
     /// of `make dev`).
     #[cfg(unix)]
-    fn plugin_to_install(&self, cwd: &str) -> Option<(String, String)> {
+    fn plugin_to_install(&self, cwd: &str, chosen: Option<&str>) -> Option<(String, String)> {
         if !self.paths.plugin_dir.is_dir() {
             return None;
         }
@@ -1525,7 +1563,7 @@ impl Daemon {
         let table = self.profile_table()?;
         let account = argos_core::profile::plugin_account(
             &json,
-            table.of(cwd),
+            table.of_chosen(cwd, chosen),
             &self.paths.user_home.to_string_lossy(),
             |path| {
                 fs::canonicalize(path)
@@ -1580,7 +1618,11 @@ impl Daemon {
 
     /// The accounts a session born in `cwd` takes from argosd: only for a profile made in the
     /// window (`window_accounts`); a profile of the perfis is left to the shell's `claude`.
-    pub(crate) fn accounts_of(&self, cwd: &str) -> argos_core::profile::Accounts {
+    pub(crate) fn accounts_of(
+        &self,
+        cwd: &str,
+        chosen: Option<&str>,
+    ) -> argos_core::profile::Accounts {
         let Some(json) = crate::profiles::argos_text(&self.paths.home) else {
             return Default::default();
         };
@@ -1589,7 +1631,7 @@ impl Daemon {
         };
         argos_core::profile::window_accounts(
             &json,
-            table.of(cwd),
+            table.of_chosen(cwd, chosen),
             &self.paths.user_home.to_string_lossy(),
             |path| {
                 fs::canonicalize(path)
@@ -1687,7 +1729,7 @@ impl Daemon {
                     reading,
                     pid: inner.sessions.get(&r.key).and_then(|s| s.pid()),
                     arriving: r.arriving,
-                    profile: table.of(&r.cwd).to_string(),
+                    profile: r.profile_in(&table).to_string(),
                     last_input_at: inner.sessions.get(&r.key).and_then(|s| s.last_input()),
                     terminal: Some(Self::terminal_view(inner, &r.key)),
                     folders: r.folders.clone(),
@@ -1707,7 +1749,7 @@ impl Daemon {
                     group: r
                         .group
                         .as_deref()
-                        .and_then(|g| inner.groups.for_session(g, table.of(&r.cwd)).ok())
+                        .and_then(|g| inner.groups.for_session(g, r.profile_in(&table)).ok())
                         .map(|g| g.id.clone()),
                     title: r.title.clone(),
                 }
@@ -1785,6 +1827,7 @@ pub(crate) mod tests {
                 central_waiting: BTreeSet::new(),
                 left_until: HashMap::new(),
                 forked: HashSet::new(),
+                leaving: HashSet::new(),
                 forks: Vec::new(),
                 stopping: HashMap::new(),
                 pending: Pending::default(),
@@ -2063,6 +2106,7 @@ pub(crate) mod tests {
                 None,
                 &[],
                 false,
+                None,
                 None,
             )
             .unwrap();
