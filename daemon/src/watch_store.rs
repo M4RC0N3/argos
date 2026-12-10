@@ -202,7 +202,7 @@ impl Daemon {
             .registry
             .records
             .iter()
-            .filter(|r| on.contains_key(table.of(&r.cwd)))
+            .filter(|r| on.contains_key(r.profile_in(&table)))
             .map(|r| r.key.clone())
             .collect();
         inner
@@ -227,7 +227,7 @@ impl Daemon {
                 .registry
                 .records
                 .iter()
-                .filter(|r| table.of(&r.cwd) == profile)
+                .filter(|r| r.profile_in(&table) == profile)
                 .collect();
             if rows.is_empty() {
                 continue;

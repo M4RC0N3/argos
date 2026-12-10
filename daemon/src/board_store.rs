@@ -154,7 +154,7 @@ impl Daemon {
                         .registry
                         .records
                         .iter()
-                        .filter(|r| table.of(&r.cwd) == profile)
+                        .filter(|r| r.profile_in(&table) == profile)
                         .map(|r| Live {
                             name: &r.name,
                             open: r.closed_at.is_none(),

@@ -133,11 +133,47 @@ impl ProfileTable {
     /// The profile of the longest root holding `cwd`, by path component; none, the default.
     pub fn of(&self, cwd: &str) -> &str {
         let cwd = cwd.trim_end_matches('/');
+        // The first in the table's order when profiles share the root (`max_by_key` alone
+        // would give the last).
         self.roots
             .iter()
+            .rev()
             .filter(|(_, root)| within(cwd, root))
             .max_by_key(|(_, root)| root.len())
             .map_or(&self.default, |(id, _)| id)
+    }
+
+    /// Every profile the longest root holding `cwd` is of, in the table's order: more than one
+    /// when profiles share that root. Outside every root, the default alone.
+    pub fn owners(&self, cwd: &str) -> Vec<&str> {
+        let cwd = cwd.trim_end_matches('/');
+        let Some(longest) = self
+            .roots
+            .iter()
+            .filter(|(_, root)| within(cwd, root))
+            .map(|(_, root)| root.len())
+            .max()
+        else {
+            return vec![&self.default];
+        };
+        let mut owners: Vec<&str> = Vec::new();
+        for (id, root) in &self.roots {
+            if root.len() == longest && within(cwd, root) && !owners.contains(&id.as_str()) {
+                owners.push(id);
+            }
+        }
+        owners
+    }
+
+    /// The profile of a session in `cwd` that was opened in `chosen` (its record's `profile`):
+    /// the chosen one while the folder's root is still its own, else the folder's (`of`). A
+    /// folder alone picks a profile only where one profile has its root; in a root several
+    /// share, the session is of the profile it was opened in.
+    pub fn of_chosen<'a>(&'a self, cwd: &str, chosen: Option<&str>) -> &'a str {
+        let owners = self.owners(cwd);
+        chosen
+            .and_then(|c| owners.iter().find(|o| **o == c).copied())
+            .unwrap_or_else(|| self.of(cwd))
     }
 
     /// The same table with each root by its real path, as `real` resolves it, for reading a folder
@@ -170,15 +206,18 @@ impl ProfileTable {
     /// default's, and its folder may hold the roots of the others (review of #195).
     ///
     /// It compares paths by their text: the caller passes a table read by real paths
-    /// (`ProfileTable::resolved`) and real folders, or a link in either misses the fence. Two cases
-    /// fail closed, on purpose: a root two profiles share is fenced from each, and a root of this
-    /// profile inside another's that lies inside this one's (A inside B inside A) is fenced with
-    /// B's. A note there goes where it went before, never to the wrong profile.
+    /// (`ProfileTable::resolved`) and real folders, or a link in either misses the fence. A root
+    /// this profile shares with another is its own too, and is not fenced. One case fails closed,
+    /// on purpose: a root of this profile inside another's that lies inside this one's (A inside
+    /// B inside A) is fenced with B's. A note there goes where it went before, never to the wrong
+    /// profile.
     pub fn fenced_from(&self, id: &str, folders: &[String]) -> Vec<String> {
+        let mine = self.roots_of(id);
         self.roots
             .iter()
             .filter(|(owner, root)| {
                 owner != id
+                    && !mine.contains(root)
                     && folders
                         .iter()
                         .any(|folder| within(root, folder.trim_end_matches('/')))
@@ -352,14 +391,14 @@ fn normal_path(path: &str) -> String {
 const NOT_JSON: &str = "A tabela de perfis do Argos não é JSON válido";
 
 /// The Argos's own profile table as the perfis files, or why it breaks the rule: a profile id is
-/// `^[a-z0-9-]{1,40}$` and appears once; every folder is a whole path, and a root belongs to one
-/// profile; a profile that is not prepared has a root; the default is one of the profiles that are
+/// `^[a-z0-9-]{1,40}$` and appears once; every folder is a whole path (a root may be of several
+/// profiles); a profile that is not prepared has a root; the default is one of the profiles that are
 /// not prepared.
 pub fn from_argos(json: &str) -> Result<PerfisFiles, String> {
     let t: ArgosTable = serde_json::from_str(json).map_err(|e| format!("{NOT_JSON} ({e})."))?;
     let whole = |p: &str| p.starts_with('/');
     let mut seen: Vec<&str> = Vec::new();
-    let mut roots: Vec<(String, &str)> = Vec::new();
+    let mut roots: Vec<(String, &str, Owner)> = Vec::new();
     let mut table = String::new();
     let mut accounts = String::new();
     let mut words = serde_json::Map::new();
@@ -428,16 +467,24 @@ pub fn from_argos(json: &str) -> Result<PerfisFiles, String> {
         if p.pastas.is_empty() {
             return Err(format!("O perfil {} não tem pasta.", p.id));
         }
+        // A root may be of several profiles when a window's is among them: a session in it is
+        // of the one it was opened in (`ProfileTable::of_chosen`), and a folder alone reads as
+        // the first's. Two of the perfis never share one: its `claude` function picks the
+        // account by the folder alone.
         for folder in &p.pastas {
             let root = normal_path(folder);
-            if let Some((_, owner)) = roots.iter().find(|(r, o)| *r == root && *o != p.id) {
+            if p.dono == Owner::Perfis
+                && let Some((_, owner, _)) = roots
+                    .iter()
+                    .find(|(r, o, dono)| *r == root && *o != p.id && *dono == Owner::Perfis)
+            {
                 return Err(format!(
                     "A pasta {root} é de dois perfis: {owner} e {}",
                     p.id
                 ));
             }
             table.push_str(&format!("{}\t{root}\n", p.id));
-            roots.push((root, &p.id));
+            roots.push((root, &p.id, p.dono));
         }
         accounts.push_str(&format!("claude\t{}\t{}\n", p.id, p.claude));
         if let Some(codex) = &p.codex {
@@ -447,7 +494,7 @@ pub fn from_argos(json: &str) -> Result<PerfisFiles, String> {
             words.insert(p.id.clone(), serde_json::json!({ "rotulo": word }));
         }
     }
-    if !roots.iter().any(|(_, owner)| *owner == t.padrao) {
+    if !roots.iter().any(|(_, owner, _)| *owner == t.padrao) {
         return Err(format!("O perfil padrão não está na tabela: {}", t.padrao));
     }
     table.push_str(&accounts);
@@ -521,15 +568,15 @@ pub struct NewProfile {
 }
 
 /// The new `profiles.json` text with a profile made in the window (`dono: argos`) last, the
-/// others as they were, or why it is refused. With no table at all it is the default. A root of
-/// the table is compared by its real path (`real`, links resolved; review of #117). While the
+/// others as they were, or why it is refused. With no table at all it is the default. A folder
+/// that is already another profile's root is let in: the two share it, and a session there is
+/// of the profile it is opened in. While the
 /// perfis files are the table (`perfis_files`, and no `profiles.json`), it waits: a table with it
 /// alone would stand for `raizes.tsv` and leave every profile of the perfis out.
 pub fn add_from_window(
     current: Option<&str>,
     perfis_files: bool,
     new: &NewProfile,
-    real: impl Fn(&str) -> Option<String>,
 ) -> Result<String, String> {
     let mut table = match current {
         Some(json) => {
@@ -545,17 +592,6 @@ pub fn add_from_window(
     };
     if table.perfis.iter().any(|p| p.id == new.id) {
         return Err(format!("Já existe um perfil com esse nome: {}", new.id));
-    }
-    for folder in new.pastas.iter().filter(|f| f.starts_with('/')) {
-        let root = normal_path(folder);
-        if let Some(owner) = table.perfis.iter().find(|p| {
-            p.pastas.iter().any(|r| {
-                let r = normal_path(r);
-                real(&r).unwrap_or(r) == root
-            })
-        }) {
-            return Err(format!("A pasta {root} já é do perfil {}.", owner.id));
-        }
     }
     table.perfis.push(ArgosProfile {
         id: new.id.clone(),
@@ -675,6 +711,26 @@ mod tests {
     const TABLE: &str = "estudio\t/h/estudio\nclaude\tworkspace\t/h/.claude\ncodex\testudio\t/h/.codex-estudio\npadrao\tworkspace\n";
 
     #[test]
+    fn a_root_several_profiles_share_is_of_the_one_the_session_was_opened_in() {
+        let t = ProfileTable::parse(
+            "casa\t/h/casa\nobra\t/h/casa/app\nrua\t/h/casa/app\npadrao\tcasa\n",
+        )
+        .unwrap();
+        assert_eq!(t.owners("/h/casa/app/src"), ["obra", "rua"]);
+        assert_eq!(t.owners("/h/casa/outra"), ["casa"]);
+        assert_eq!(t.owners("/h/fora"), ["casa"]);
+        // The folder alone is the first's, in the table's order.
+        assert_eq!(t.of("/h/casa/app"), "obra");
+        assert_eq!(t.of_chosen("/h/casa/app/src", Some("rua")), "rua");
+        assert_eq!(t.of_chosen("/h/casa/app/src", None), "obra");
+        // A chosen profile that has no root there counts for nothing: the wider root's profile
+        // never takes a session of the narrower one, nor a profile gone from the table.
+        assert_eq!(t.of_chosen("/h/casa/app", Some("casa")), "obra");
+        assert_eq!(t.of_chosen("/h/casa/app", Some("sumiu")), "obra");
+        assert_eq!(t.of_chosen("/h/casa/outra", Some("rua")), "casa");
+    }
+
+    #[test]
     fn a_folder_has_the_profile_of_its_root() {
         let t = ProfileTable::parse(TABLE).unwrap();
         assert_eq!(t.of("/h/estudio"), "estudio");
@@ -733,10 +789,10 @@ mod tests {
 
     #[test]
     fn the_fence_fails_closed_where_two_profiles_meet() {
-        // A root two profiles share is fenced from each: neither reads the other's notes there.
+        // A root two profiles share is each one's own: neither is fenced out of it.
         let shared = ProfileTable::parse("a\t/h/x\nb\t/h/x\npadrao\ta\n").unwrap();
-        assert_eq!(shared.fenced_from("a", &shared.roots_of("a")), ["/h/x"]);
-        assert_eq!(shared.fenced_from("b", &shared.roots_of("b")), ["/h/x"]);
+        assert!(shared.fenced_from("a", &shared.roots_of("a")).is_empty());
+        assert!(shared.fenced_from("b", &shared.roots_of("b")).is_empty());
         // A inside B inside A: B's root is fenced from A, and A's inner root lies under it, so a
         // note of A there goes where it went before.
         let nested = ProfileTable::parse("a\t/h/x\nb\t/h/x/y\na\t/h/x/y/z\npadrao\ta\n").unwrap();
@@ -994,7 +1050,7 @@ mod argos_table {
             (one(r#"{"id":"casa","pastas":[],"claude":"/h/.claude","dono":"perfis"}"#), "O perfil casa não tem pasta."),
             (one(r#"{"id":"casa","pastas":["/h/casa"],"claude":"/h/.claude","dono":"outro"}"#), "A tabela de perfis do Argos não é JSON válido"),
             (one(r#"{"id":"casa","pastas":["/h/casa"],"claude":"/h/.claude","dono":"perfis","cor":"azul"}"#), "A tabela de perfis do Argos não é JSON válido"),
-            (format!(r#"{{"padrao":"casa","perfis":[{casa},{{"id":"obra","pastas":["/h/casa/"],"claude":"/h/.c","dono":"argos"}}]}}"#), "A pasta /h/casa é de dois perfis: casa e obra"),
+            (format!(r#"{{"padrao":"casa","perfis":[{casa},{{"id":"obra","pastas":["/h/casa/"],"claude":"/h/.c","dono":"perfis"}}]}}"#), "A pasta /h/casa é de dois perfis: casa e obra"),
             // Review of #110: a folder or an account with a control character would write lines of
             // its own into the table text (another default, another account).
             (one(r#"{"id":"casa","pastas":["/h/x\npadrao\tobra"],"claude":"/h/.claude","dono":"perfis"}"#), "A pasta do perfil tem um caractere de controle: \"/h/x\\npadrao\\tobra\""),
@@ -1110,9 +1166,22 @@ mod argos_table {
                     with(r#"{"id":"obra","pastas":["/h/outra"],"claude":"/h/.c","dono":"perfis"}"#),
                     "O perfil obra foi criado na janela do Argos; escolha outro nome.",
                 ),
+                // Review of #112: a root written another way is the same root.
                 (
-                    with(r#"{"id":"rua","pastas":["/h/obra/"],"claude":"/h/.c","dono":"perfis"}"#),
-                    "A pasta /h/obra é de dois perfis: rua e obra",
+                    with(
+                        r#"{"id":"rua","pastas":["/h/x/../casa"],"claude":"/h/.c","dono":"perfis"}"#,
+                    ),
+                    "A pasta /h/casa é de dois perfis: casa e rua",
+                ),
+                (
+                    with(r#"{"id":"rua","pastas":["/h//casa"],"claude":"/h/.c","dono":"perfis"}"#),
+                    "A pasta /h/casa é de dois perfis: casa e rua",
+                ),
+                (
+                    with(
+                        r#"{"id":"rua","pastas":["/h/./casa/."],"claude":"/h/.c","dono":"perfis"}"#,
+                    ),
+                    "A pasta /h/casa é de dois perfis: casa e rua",
                 ),
                 (
                     r#"{"padrao":"rua","perfis":[]}"#.to_string(),
@@ -1121,23 +1190,6 @@ mod argos_table {
                 (
                     with(r#"{"id":"Rua","pastas":["/h/rua"],"claude":"/h/.c","dono":"perfis"}"#),
                     "O perfil precisa de um nome com letras minúsculas, números e hífen: Rua",
-                ),
-                // Review of #112: the window's root written another way is the same root.
-                (
-                    with(
-                        r#"{"id":"rua","pastas":["/h/x/../obra"],"claude":"/h/.c","dono":"perfis"}"#,
-                    ),
-                    "A pasta /h/obra é de dois perfis: rua e obra",
-                ),
-                (
-                    with(r#"{"id":"rua","pastas":["/h//obra"],"claude":"/h/.c","dono":"perfis"}"#),
-                    "A pasta /h/obra é de dois perfis: rua e obra",
-                ),
-                (
-                    with(
-                        r#"{"id":"rua","pastas":["/h/./obra/."],"claude":"/h/.c","dono":"perfis"}"#,
-                    ),
-                    "A pasta /h/obra é de dois perfis: rua e obra",
                 ),
             ];
             for (json, why) in cases {
@@ -1355,30 +1407,22 @@ mod argos_table {
                 .collect()
         }
 
-        /// No link anywhere.
-        fn same(_: &str) -> Option<String> {
-            None
-        }
-
         #[test]
-        fn a_root_of_the_table_written_by_a_link_is_the_folder_it_leads_to() {
-            // Review of #117: the new folders come by their real path; a root of the perfis
-            // written by a link is compared by its real path too.
-            let table = r#"{"padrao":"casa","perfis":[
-                {"id":"casa","pastas":["/h/atalho-casa"],"claude":"/h/.claude","dono":"perfis"}]}"#;
-            let real = |p: &str| (p == "/h/atalho-casa").then(|| "/h/casa".to_string());
-            assert_eq!(
-                add_from_window(Some(table), false, &new("estudio", &["/h/casa"]), real)
-                    .err()
-                    .as_deref(),
-                Some("A pasta /h/casa já é do perfil casa.")
-            );
+        fn a_folder_another_profile_has_is_shared_with_it() {
+            // Two subjects in one repository: each profile has the folder, and a session there
+            // is of the one it was opened in.
+            let text = add_from_window(Some(NOW), false, &new("estudio", &["/h/casa", "/h/obra"]))
+                .unwrap();
+            let table = ProfileTable::parse(&from_argos(&text).unwrap().table).unwrap();
+            assert_eq!(table.owners("/h/casa/x"), ["casa", "estudio"]);
+            assert_eq!(table.owners("/h/obra"), ["obra", "estudio"]);
+            assert_eq!(table.of("/h/casa/x"), "casa");
+            assert_eq!(table.of_chosen("/h/casa/x", Some("estudio")), "estudio");
         }
 
         #[test]
         fn it_goes_last_as_the_windows_and_keeps_the_default() {
-            let text =
-                add_from_window(Some(NOW), false, &new("estudio", &["/h/estudio"]), same).unwrap();
+            let text = add_from_window(Some(NOW), false, &new("estudio", &["/h/estudio"])).unwrap();
             assert_eq!(ids(&text), ["casa", "obra", "estudio"]);
             let v: serde_json::Value = serde_json::from_str(&text).unwrap();
             assert_eq!(v["padrao"], "casa");
@@ -1388,8 +1432,7 @@ mod argos_table {
 
         #[test]
         fn with_no_table_at_all_it_is_the_default() {
-            let text =
-                add_from_window(None, false, &new("estudio", &["/h/estudio"]), same).unwrap();
+            let text = add_from_window(None, false, &new("estudio", &["/h/estudio"])).unwrap();
             let v: serde_json::Value = serde_json::from_str(&text).unwrap();
             assert_eq!(v["padrao"], "estudio");
         }
@@ -1399,7 +1442,7 @@ mod argos_table {
             // His Mac until the perfis writes the Argos's table: a profiles.json with only the new
             // one would stand for raizes.tsv and leave all of his profiles out.
             assert_eq!(
-                add_from_window(None, true, &new("estudio", &["/h/estudio"]), same)
+                add_from_window(None, true, &new("estudio", &["/h/estudio"]))
                     .err()
                     .as_deref(),
                 Some(
@@ -1420,14 +1463,6 @@ mod argos_table {
                     "Já existe um perfil com esse nome: obra",
                 ),
                 (
-                    new("estudio", &["/h/casa"]),
-                    "A pasta /h/casa já é do perfil casa.",
-                ),
-                (
-                    new("estudio", &["/h/outra", "/h//obra/"]),
-                    "A pasta /h/obra já é do perfil obra.",
-                ),
-                (
                     new("Estudio", &["/h/estudio"]),
                     "O perfil precisa de um nome com letras minúsculas, números e hífen: Estudio",
                 ),
@@ -1438,7 +1473,7 @@ mod argos_table {
                 ),
             ];
             for (profile, why) in cases {
-                let got = add_from_window(Some(NOW), false, &profile, same)
+                let got = add_from_window(Some(NOW), false, &profile)
                     .err()
                     .unwrap_or_default();
                 assert_eq!(got, why, "{profile:?}");

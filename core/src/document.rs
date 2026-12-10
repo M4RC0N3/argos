@@ -62,9 +62,11 @@ pub struct Reach {
 
 /// The reach of a session, from its folder, its extra folders and the profile table, every path
 /// by the real one `real` gives (a folder that does not resolve is none). The profile is the one
-/// of the session's folder; with no table, there are no profile roots and nothing to fence.
+/// of the session's folder, or the one it was opened in (`chosen`) where several share the
+/// folder's root; with no table, there are no profile roots and nothing to fence.
 pub fn reach(
     cwd: &str,
+    chosen: Option<&str>,
     extra: &[String],
     table: Option<&ProfileTable>,
     uid: u32,
@@ -75,8 +77,8 @@ pub fn reach(
     // session was born. Never the raw path against the resolved table: a link in a root would
     // make a client's session the default's and widen its reach.
     let profile = table.map(|t| match real(cwd) {
-        Some(here) => t.resolved(&real).of(&here).to_string(),
-        None => t.of(cwd).to_string(),
+        Some(here) => t.resolved(&real).of_chosen(&here, chosen).to_string(),
+        None => t.of_chosen(cwd, chosen).to_string(),
     });
     let table = table.map(|t| t.resolved(&real));
     let profile_roots = match (&table, &profile) {
@@ -562,7 +564,7 @@ mod tests {
         .unwrap();
         let cwd = "/var/h/oficina/apps/loja";
         assert_eq!(
-            reach(cwd, &["/var/h/sumiu".into()], Some(&table), 501, real),
+            reach(cwd, None, &["/var/h/sumiu".into()], Some(&table), 501, real),
             Reach {
                 roots: vec![
                     "/private/var/h/oficina/apps/loja".into(),
@@ -574,7 +576,7 @@ mod tests {
         );
         // A session born outside every root is the default's: the others' roots in its folder
         // are fenced, by real path too.
-        let home = reach("/var/h", &[], Some(&table), 501, real);
+        let home = reach("/var/h", None, &[], Some(&table), 501, real);
         assert_eq!(
             home.fenced,
             [
@@ -585,6 +587,7 @@ mod tests {
         // The client's session has its own root and fences nothing.
         let client = reach(
             "/var/h/oficina/negocios/cliente/ata",
+            None,
             &[],
             Some(&table),
             501,
@@ -601,7 +604,7 @@ mod tests {
         assert!(client.fenced.is_empty());
         // No table: the session's folders and the temporary one, nothing fenced.
         assert_eq!(
-            reach(cwd, &[], None, 501, real),
+            reach(cwd, None, &[], None, 501, real),
             Reach {
                 roots: vec![
                     "/private/var/h/oficina/apps/loja".into(),
@@ -635,6 +638,7 @@ mod tests {
         // Mutation: the raw folder asked of the resolved table -> the default profile's root.
         let gone = reach(
             "/var/h/oficina/negocios/cliente/sumiu",
+            None,
             &[],
             Some(&table),
             501,
@@ -648,6 +652,7 @@ mod tests {
         // A folder that leads to the disk's root is no folder of notes.
         let root = reach(
             "/var/h/oficina/apps",
+            None,
             &["/var/h/raiz".into()],
             Some(&table),
             501,
@@ -658,6 +663,7 @@ mod tests {
         // Mutation: no repeat left out -> the session's folder twice.
         let twice = reach(
             "/var/h/oficina/apps",
+            None,
             &["/private/var/h/oficina/apps".into()],
             Some(&table),
             501,

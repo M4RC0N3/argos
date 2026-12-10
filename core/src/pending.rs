@@ -239,7 +239,16 @@ pub enum AskedIn {
 impl AskedIn {
     /// The profile `cwd` is of in `table` (the default with no table: `ProfileTable::default`).
     pub fn of(table: &crate::profile::ProfileTable, cwd: &str) -> AskedIn {
-        let id = table.of(cwd);
+        AskedIn::of_chosen(table, cwd, None)
+    }
+
+    /// The same for a session opened in `chosen` (`ProfileTable::of_chosen`).
+    pub fn of_chosen(
+        table: &crate::profile::ProfileTable,
+        cwd: &str,
+        chosen: Option<&str>,
+    ) -> AskedIn {
+        let id = table.of_chosen(cwd, chosen);
         if id == table.default_id() {
             AskedIn::Default
         } else {
@@ -401,13 +410,14 @@ fn standing(again: Repeat, first_kind: Kind) -> Item {
 }
 
 /// What a request of row `key` may repeat, from the rail's rows as `(key, folder)` and the
-/// profile a folder is of: the rows of its profile and of its client, and the words projects are
+/// profile a row is of (by its key and folder: a folder several profiles share says it only with
+/// the row): the rows of its profile and of its client, and the words projects are
 /// named by, from every row's folder, its last part (the duck-os's `names` of the sessions'
 /// projects). A row not on the rail has only itself.
 pub fn near_of(
     rows: &[(&str, &str)],
     key: &str,
-    profile_of: impl Fn(&str) -> AskedIn,
+    profile_of: impl Fn(&str, &str) -> AskedIn,
     default: Option<&str>,
 ) -> Near {
     let names = repeats::names(
@@ -420,11 +430,11 @@ pub fn near_of(
             ..Near::alone(key)
         };
     };
-    let (profile, client) = (profile_of(mine), client_of(mine));
+    let (profile, client) = (profile_of(key, mine), client_of(mine));
     Near {
         rows: rows
             .iter()
-            .filter(|(_, folder)| profile_of(folder) == profile && client_of(folder) == client)
+            .filter(|(k, folder)| profile_of(k, folder) == profile && client_of(folder) == client)
             .map(|(k, _)| k.to_string())
             .collect(),
         names,
@@ -2210,7 +2220,7 @@ mod tests {
             }
         };
         let of = |key: &str| {
-            let mut got: Vec<String> = near_of(&rows, key, profile, None)
+            let mut got: Vec<String> = near_of(&rows, key, |_, f| profile(f), None)
                 .rows
                 .into_iter()
                 .collect();
@@ -2225,15 +2235,15 @@ mod tests {
         assert_eq!(of("k9"), ["k9"], "a row off the rail has only itself");
         // The profile of the row that asks goes on each request it asks.
         assert_eq!(
-            near_of(&rows, "k1", profile, None).profile,
+            near_of(&rows, "k1", |_, f| profile(f), None).profile,
             Some(AskedIn::Default)
         );
         assert_eq!(
-            near_of(&rows, "k3", profile, None).profile,
+            near_of(&rows, "k3", |_, f| profile(f), None).profile,
             Some(named("perfil-b"))
         );
-        assert_eq!(near_of(&rows, "k9", profile, None).profile, None);
-        let names = near_of(&rows, "k1", profile, None).names;
+        assert_eq!(near_of(&rows, "k9", |_, f| profile(f), None).profile, None);
+        let names = near_of(&rows, "k1", |_, f| profile(f), None).names;
         for name in ["loja", "pomar", "horta"] {
             assert!(names.contains(name), "{name} in {names:?}");
         }
@@ -2650,7 +2660,7 @@ mod tests {
             near_of(
                 rows,
                 key,
-                |f| AskedIn::of(&table, f),
+                |_, f| AskedIn::of(&table, f),
                 Some(table.default_id()),
             )
         };
@@ -2702,7 +2712,7 @@ mod tests {
         let near_now = near_of(
             &rows,
             "k2",
-            |f| AskedIn::of(&now, f),
+            |_, f| AskedIn::of(&now, f),
             Some(now.default_id()),
         );
         assert_eq!(near_now.profile, Some(AskedIn::Default));

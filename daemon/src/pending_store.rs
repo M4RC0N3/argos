@@ -222,7 +222,7 @@ impl Daemon {
         let key = seen.key.clone();
         // The profile its row is of now and its name, kept on it: the window sends neither.
         let row = inner.registry.get(&key);
-        let profile = row.map(|r| AskedIn::of(&table, &r.cwd));
+        let profile = row.map(|r| AskedIn::of_chosen(&table, &r.cwd, r.profile.as_deref()));
         let name = row.map(|r| r.name.clone());
         let seen = Seen {
             profile,
@@ -390,7 +390,10 @@ impl Daemon {
                     ..argos_core::pending::near_of(
                         &rows,
                         key,
-                        |folder| AskedIn::of(&table, folder),
+                        |row, folder| {
+                            let chosen = inner.registry.get(row).and_then(|r| r.profile.as_deref());
+                            AskedIn::of_chosen(&table, folder, chosen)
+                        },
                         Some(table.default_id()),
                     )
                 }
@@ -609,7 +612,12 @@ pub(crate) fn rail<'a>(records: &'a [Record], table: &ProfileTable) -> RailNow<'
     RailNow {
         rows: records
             .iter()
-            .map(|r| (r.key.as_str(), AskedIn::of(table, &r.cwd)))
+            .map(|r| {
+                (
+                    r.key.as_str(),
+                    AskedIn::of_chosen(table, &r.cwd, r.profile.as_deref()),
+                )
+            })
             .collect(),
         default: table.default_id().to_string(),
     }

@@ -320,6 +320,7 @@ fn signal(id: u64, d: &OwnDaemon) -> ClientLine {
             nonce: String::new(),
             auto_title: false,
             group: None,
+            profile: None,
         },
     )
 }

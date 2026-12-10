@@ -123,7 +123,7 @@ impl Daemon {
         inner.registry.reopen(key).map_err(message)?;
         let role = if r.central {
             self.profile_table()
-                .and_then(|t| self.role_of(t.of(&r.cwd)))
+                .and_then(|t| self.role_of(r.profile_in(&t)))
         } else {
             None
         };
@@ -178,7 +178,7 @@ impl Daemon {
                         // pause closed comes back with the resume.
                         && !r.asleep
                         && !r.paused
-                        && profile.is_none_or(|p| table.of(&r.cwd) == p)
+                        && profile.is_none_or(|p| r.profile_in(&table) == p)
                         && r.claude_session_id.as_ref().is_some_and(|id| {
                             inner
                                 .outside
@@ -377,15 +377,37 @@ impl Daemon {
             return Err(RUNNING.into());
         }
         inner.registry.dismiss(key, gone).map_err(message)?;
+        let mail_left = self.gone_from_rail(&mut inner, &r);
+        self.changed(&mut inner);
+        Ok(mail_left)
+    }
+
+    /// What goes with a row that left the registry: its screen, its column terminal (hung up),
+    /// its letters and its pages. How many letters it had.
+    fn gone_from_rail(&self, inner: &mut Inner, r: &Record) -> usize {
+        let key = r.key.as_str();
         inner.sessions.remove(key);
         inner.activity.remove(key);
         inner.title_seen.remove(key);
         hang_up(&inner.terminals, key);
-        let mail_left = self.sleep_forget(&mut inner, key);
-        self.pages_forget(&inner, key, r.claude_session_id.as_deref());
+        let mail_left = self.sleep_forget(inner, key);
+        self.pages_forget(inner, key, r.claude_session_id.as_deref());
         eprintln!("argosd: sessão {} tirada do trilho ({})", r.number, r.name);
-        self.changed(&mut inner);
-        Ok(mail_left)
+        mail_left
+    }
+
+    /// A closed row of a group deleted with its sessions leaves the rail, whatever its column
+    /// terminal runs (he said so when he confirmed). Never a central, nor an open row: false
+    /// then, and nothing changes. The caller sends the rail.
+    pub(crate) fn take_off(&self, inner: &mut Inner, key: &str) -> bool {
+        let Some(r) = inner.registry.get(key).cloned() else {
+            return false;
+        };
+        if inner.registry.dismiss(key, false).is_err() {
+            return false;
+        }
+        self.gone_from_rail(inner, &r);
+        true
     }
 }
 

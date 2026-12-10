@@ -139,12 +139,13 @@ impl Daemon {
             eprintln!("argosd: recado recusado {}", key.as_deref().unwrap_or("-"));
             mail::NOT_INSIDE.to_string()
         })?;
-        let cwd = lock(&self.inner)
+        let table = self.table();
+        let theirs = lock(&self.inner)
             .registry
             .get(to)
-            .map(|r| r.cwd.clone())
+            .map(|r| r.profile_in(&table).to_string())
             .ok_or_else(|| RegistryError::Unknown.message().to_string())?;
-        mail::may_reach(&sender.profile, self.table().of(&cwd))?;
+        mail::may_reach(&sender.profile, &theirs)?;
         Ok(sender)
     }
 
@@ -383,6 +384,7 @@ impl Daemon {
                         Some(&mail::opening(&letter)),
                         &[],
                         false,
+                        None,
                         None,
                     )
                     .map(|key| (name, key))

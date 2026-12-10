@@ -1004,6 +1004,7 @@ impl TestClient {
             nonce: String::new(),
             auto_title: false,
             group: None,
+            profile: None,
         })
     }
 
@@ -1017,6 +1018,7 @@ impl TestClient {
             nonce: String::new(),
             auto_title: false,
             group: None,
+            profile: None,
         });
         assert_eq!(reply_error(&reply), None);
         reply_key(&reply).expect("a new session has a key")

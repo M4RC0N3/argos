@@ -36,6 +36,7 @@ fn born_in(c: &mut support::TestClient, name: &str, cwd: &str, group: &str) -> M
         nonce: String::new(),
         auto_title: false,
         group: Some(group.into()),
+        profile: None,
     })
 }
 
@@ -185,10 +186,48 @@ fn rename_and_remove_reach_the_rail_and_the_sessions_stay() {
     let removed = c.request(Request::GroupRemove {
         group: id.clone(),
         nonce: String::new(),
+        sessions: false,
     });
     assert_eq!(reply_error(&removed), None);
     let sessions = c.next_sessions(|s| s.iter().any(|s| s.key == key && s.group.is_none()));
     assert!(sessions.iter().any(|s| s.key == key && s.open));
+}
+
+#[test]
+fn a_group_deleted_with_its_sessions_ends_them_and_takes_them_off_the_rail() {
+    let d = TestDaemon::start(Opts::default());
+    let loja = folder(&d, "loja");
+    let mut c = d.client();
+    c.request(make("Loja", &loja));
+    let id = groups_heard(&mut c, |g| !g.is_empty())[0].id.clone();
+    // One open, one closed, and one of the same folder he never put in the group.
+    let open = c.create("aberta", &loja);
+    assert_eq!(assign(&mut c, &open, Some(&id)), None);
+    let closed = c.create("fechada", &loja);
+    assert_eq!(assign(&mut c, &closed, Some(&id)), None);
+    let outside = c.create("de-fora", &loja);
+    c.request(Request::End {
+        key: closed.clone(),
+        force: true,
+    });
+    c.next_sessions(|s| s.iter().any(|s| s.key == closed && !s.open));
+
+    let deleted = c.request(Request::GroupRemove {
+        group: id.clone(),
+        nonce: String::new(),
+        sessions: true,
+    });
+    assert_eq!(reply_error(&deleted), None);
+    // The rail with the one of outside still open, and neither of the group's.
+    c.next_sessions(|s| {
+        s.iter().any(|s| s.key == outside && s.open)
+            && !s.iter().any(|s| s.key == open || s.key == closed)
+    });
+    groups_heard(&mut c, |g| g.is_empty());
+    // Nothing of them is left in the registry either.
+    let kept = fs::read_to_string(d.paths.home.join("sessions.json")).unwrap();
+    assert!(!kept.contains(&open) && !kept.contains(&closed));
+    assert!(kept.contains(&outside));
 }
 
 #[test]
@@ -224,6 +263,7 @@ fn what_cannot_be_a_group_is_refused() {
         reply_error(&c.request(Request::GroupRemove {
             group: "nenhum".into(),
             nonce: String::new(),
+            sessions: false,
         }))
         .as_deref(),
         Some(argos_core::groups::GONE)

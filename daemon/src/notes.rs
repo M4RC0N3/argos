@@ -25,16 +25,26 @@ fn real(path: &str) -> Option<String> {
 
 /// Where a session's notes may be, as the folders are on disk (`document::reach`).
 #[cfg(unix)]
-pub fn reach(cwd: &str, folders: &[String], table: Option<&ProfileTable>) -> Reach {
+pub fn reach(
+    cwd: &str,
+    chosen: Option<&str>,
+    folders: &[String],
+    table: Option<&ProfileTable>,
+) -> Reach {
     // SAFETY: getuid has no failure and touches no memory.
     let uid = unsafe { libc::getuid() };
-    document::reach(cwd, folders, table, uid, real)
+    document::reach(cwd, chosen, folders, table, uid, real)
 }
 
 /// None on Windows yet, as for the pictures: the core's rule reads Unix paths only. A note there
 /// goes where it went before (the duck-os page, or the editor).
 #[cfg(windows)]
-pub fn reach(_cwd: &str, _folders: &[String], _table: Option<&ProfileTable>) -> Reach {
+pub fn reach(
+    _cwd: &str,
+    _chosen: Option<&str>,
+    _folders: &[String],
+    _table: Option<&ProfileTable>,
+) -> Reach {
     Reach::default()
 }
 
@@ -231,7 +241,7 @@ mod tests {
         }
 
         fn reach(&self) -> Reach {
-            reach(&self.session, &[], Some(&self.table()))
+            reach(&self.session, None, &[], Some(&self.table()))
         }
     }
 

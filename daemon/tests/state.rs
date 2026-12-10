@@ -1716,6 +1716,7 @@ fn create_in(c: &mut TestClient, name: &str, cwd: &str, folders: &[String]) -> M
         nonce: String::new(),
         auto_title: false,
         group: None,
+        profile: None,
     })
 }
 

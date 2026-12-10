@@ -23,6 +23,7 @@ fn create(c: &mut TestClient, name: &str, cwd: &str, auto_title: bool) -> String
         nonce: String::new(),
         auto_title,
         group: None,
+        profile: None,
     });
     assert_eq!(reply_error(&reply), None);
     let key = reply_key(&reply).unwrap();

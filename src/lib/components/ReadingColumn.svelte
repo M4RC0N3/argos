@@ -430,6 +430,7 @@
 					path={notePath}
 					cwd={session?.cwd ?? home}
 					folders={session?.folders ?? []}
+					profile={session?.profile}
 					{transport}
 					{onLink}
 					onTitle={(title) => onShown(notePath, title)}

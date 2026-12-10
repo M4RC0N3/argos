@@ -163,16 +163,22 @@ pub fn extra_folders(cwd: &str, asked: &[String]) -> Result<Vec<String>, String>
 /// folder, or None: the profile is chosen by the session's folder alone, so Claude Code would work
 /// in it with the session's profile, its rules and its memory. With no perfis table the shell opens
 /// every folder in the default, and none is refused.
+///
+/// `chosen` is the profile the session was opened in, which counts where its folder's root is of
+/// several (`ProfileTable::of_chosen`). An extra folder whose root the session's profile shares
+/// is its own.
 pub fn foreign_folder(
     table: Option<&ProfileTable>,
     cwd: &str,
+    chosen: Option<&str>,
     folders: &[String],
 ) -> Option<String> {
     let table = table?;
-    let own = table.of(cwd);
+    let own = table.of_chosen(cwd, chosen);
     folders.iter().find_map(|folder| {
-        let theirs = table.of(folder);
-        (theirs != own).then(|| format!("A pasta a mais é de outro perfil ({theirs}): {folder}"))
+        let theirs = table.owners(folder);
+        (!theirs.contains(&own))
+            .then(|| format!("A pasta a mais é de outro perfil ({}): {folder}", theirs[0]))
     })
 }
 
@@ -915,7 +921,7 @@ mod tests {
         for asked in ["/h/workspace/../estudio/loja", "/h/link"] {
             let found = real_folders("/h/workspace/x", &folders(&[asked]), real).unwrap();
             assert_eq!(
-                foreign_folder(Some(&table), "/h/workspace/x", &found),
+                foreign_folder(Some(&table), "/h/workspace/x", None, &found),
                 Some("A pasta a mais é de outro perfil (estudio): /h/estudio/loja".to_string()),
                 "{asked}"
             );
@@ -923,30 +929,51 @@ mod tests {
     }
 
     #[test]
+    fn an_extra_folder_in_a_root_the_sessions_profile_shares_is_its_own() {
+        let table =
+            ProfileTable::parse("obra\t/h/app\nrua\t/h/app\nrua\t/h/rua\npadrao\tcasa\n").unwrap();
+        let app = folders(&["/h/app/api"]);
+        assert_eq!(foreign_folder(Some(&table), "/h/rua", None, &app), None);
+        assert_eq!(
+            foreign_folder(Some(&table), "/h/app", Some("rua"), &folders(&["/h/rua"])),
+            None
+        );
+        // Opened in the other profile of the shared root, the folder of the first is foreign.
+        assert_eq!(
+            foreign_folder(Some(&table), "/h/app", Some("obra"), &folders(&["/h/rua"])),
+            Some("A pasta a mais é de outro perfil (rua): /h/rua".to_string())
+        );
+    }
+
+    #[test]
     fn an_extra_folder_of_another_profile_is_refused() {
         let table = ProfileTable::parse("loja\t/h/loja\npadrao\toficina\n").unwrap();
         let same = folders(&["/h/bar", "/h/agente"]);
-        assert_eq!(foreign_folder(Some(&table), "/h/oficina", &same), None);
         assert_eq!(
-            foreign_folder(Some(&table), "/h/loja/a", &folders(&["/h/loja/b"])),
+            foreign_folder(Some(&table), "/h/oficina", None, &same),
+            None
+        );
+        assert_eq!(
+            foreign_folder(Some(&table), "/h/loja/a", None, &folders(&["/h/loja/b"])),
             None
         );
         assert_eq!(
             foreign_folder(
                 Some(&table),
                 "/h/oficina",
+                None,
                 &folders(&["/h/bar", "/h/loja/agente"])
             ),
             Some("A pasta a mais é de outro perfil (loja): /h/loja/agente".to_string())
         );
         // From the other side too: the default's folder in a session of another profile.
         assert_eq!(
-            foreign_folder(Some(&table), "/h/loja", &folders(&["/h/bar"])),
+            foreign_folder(Some(&table), "/h/loja", None, &folders(&["/h/bar"])),
             Some("A pasta a mais é de outro perfil (oficina): /h/bar".to_string())
         );
         // With no perfis table the shell opens every folder in the default: none is refused.
         assert_eq!(
-            foreign_folder(None, "/h/oficina", &folders(&["/h/loja"])),
+            foreign_folder(None, "/h/oficina", None, &folders(&["/h/loja"])),
             None
         );
     }
